@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "446494409725",
+    "project_id": "neoeng-33400",
+    "storage_bucket": "neoeng-33400.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:446494409725:android:42297ff73d96c86af5cf94",
+        "android_client_info": {
+          "package_name": "br.com.neoeng.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD7W5Ap7SXxXGvROQYYfe6nLKs5cYsGdcs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:446494409725:android:c8629dea77bb14aef5cf94",
+        "android_client_info": {
+          "package_name": "com.example.neoeng_novo"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD7W5Ap7SXxXGvROQYYfe6nLKs5cYsGdcs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
