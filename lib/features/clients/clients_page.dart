@@ -2,7 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/services/clients_service.dart';
-import '../equipamentos/equipamentos_page.dart';
+import '../../shared/neoeng_theme.dart';
 
 class ClientsPage extends StatefulWidget {
   const ClientsPage({super.key});
@@ -13,296 +13,379 @@ class ClientsPage extends StatefulWidget {
 
 class _ClientsPageState extends State<ClientsPage> {
   final ClientsService _service = ClientsService();
+  final _buscaController = TextEditingController();
+  String _busca = '';
 
-  Future<void> _openAddDialog() async {
-    final nomeCtrl = TextEditingController();
-    final telCtrl = TextEditingController();
-    final endCtrl = TextEditingController();
-
-    final result = await showDialog<bool>(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text('Novo cliente'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: nomeCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Nome (obrigatório)',
-                  ),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: telCtrl,
-                  decoration: const InputDecoration(labelText: 'Telefone'),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: endCtrl,
-                  decoration: const InputDecoration(labelText: 'Endereço'),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancelar'),
-            ),
-            FilledButton(
-              onPressed: () {
-                if (nomeCtrl.text.trim().isEmpty) return;
-                Navigator.pop(context, true);
-              },
-              child: const Text('Salvar'),
-            ),
-          ],
-        );
-      },
-    );
-
-    if (result == true) {
-      await _service.addClient(
-        nome: nomeCtrl.text,
-        telefone: telCtrl.text,
-        endereco: endCtrl.text,
-      );
-    }
-
-    nomeCtrl.dispose();
-    telCtrl.dispose();
-    endCtrl.dispose();
+  @override
+  void dispose() {
+    _buscaController.dispose();
+    super.dispose();
   }
 
-  Future<void> _openEditDialog({
-    required String clienteId,
-    required String nomeAtual,
-    required String telefoneAtual,
-    required String enderecoAtual,
+  // ─── Diálogo add/edit ─────────────────────────────────────────────────────
+  Future<void> _abrirDialog({
+    String? clienteId,
+    String nomeAtual = '',
+    String cnpjAtual = '',
+    String telefoneAtual = '',
+    String enderecoAtual = '',
   }) async {
-    final nomeCtrl = TextEditingController(text: nomeAtual);
-    final telCtrl = TextEditingController(text: telefoneAtual);
-    final endCtrl = TextEditingController(text: enderecoAtual);
+    final editando = clienteId != null;
+    final nomeCtrl     = TextEditingController(text: nomeAtual);
+    final cnpjCtrl     = TextEditingController(text: cnpjAtual);
+    final telCtrl      = TextEditingController(text: telefoneAtual);
+    final endCtrl      = TextEditingController(text: enderecoAtual);
 
-    final result = await showDialog<bool>(
+    final salvo = await showDialog<bool>(
       context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text('Editar cliente'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: nomeCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Nome (obrigatório)',
-                  ),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: telCtrl,
-                  decoration: const InputDecoration(labelText: 'Telefone'),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: endCtrl,
-                  decoration: const InputDecoration(labelText: 'Endereço'),
-                ),
-              ],
-            ),
+      builder: (dialogContext) => AlertDialog(
+        title: Text(editando ? 'Editar cliente' : 'Novo cliente'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _dialogCampo(nomeCtrl,  'Nome *',    Icons.person_outline,
+                  caps: TextCapitalization.words),
+              const SizedBox(height: 10),
+              _dialogCampo(cnpjCtrl,  'CNPJ',      Icons.badge_outlined,
+                  keyboard: TextInputType.number),
+              const SizedBox(height: 10),
+              _dialogCampo(telCtrl,   'Telefone',  Icons.phone_outlined,
+                  keyboard: TextInputType.phone),
+              const SizedBox(height: 10),
+              _dialogCampo(endCtrl,   'Endereço',  Icons.location_on_outlined,
+                  caps: TextCapitalization.sentences),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancelar'),
-            ),
-            FilledButton(
-              onPressed: () {
-                if (nomeCtrl.text.trim().isEmpty) return;
-                Navigator.pop(context, true);
-              },
-              child: const Text('Salvar alterações'),
-            ),
-          ],
-        );
-      },
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (nomeCtrl.text.trim().isEmpty) return;
+              Navigator.pop(dialogContext, true);
+            },
+            child: Text(editando ? 'Salvar alterações' : 'Salvar'),
+          ),
+        ],
+      ),
     );
 
-    if (result == true) {
-      await _service.updateClient(
-        clienteId: clienteId,
-        nome: nomeCtrl.text,
-        telefone: telCtrl.text,
-        endereco: endCtrl.text,
-      );
+    if (salvo == true) {
+      if (editando) {
+        await _service.updateClient(
+          clienteId: clienteId,
+          nome: nomeCtrl.text,
+          cnpj: cnpjCtrl.text,
+          telefone: telCtrl.text,
+          endereco: endCtrl.text,
+        );
+      } else {
+        await _service.addClient(
+          nome: nomeCtrl.text,
+          cnpj: cnpjCtrl.text,
+          telefone: telCtrl.text,
+          endereco: endCtrl.text,
+        );
+      }
     }
 
     nomeCtrl.dispose();
+    cnpjCtrl.dispose();
     telCtrl.dispose();
     endCtrl.dispose();
   }
 
-  Future<void> _confirmDeleteClient({
+  Widget _dialogCampo(
+    TextEditingController ctrl,
+    String label,
+    IconData icone, {
+    TextInputType? keyboard,
+    TextCapitalization caps = TextCapitalization.none,
+  }) {
+    return TextField(
+      controller: ctrl,
+      keyboardType: keyboard,
+      textCapitalization: caps,
+      decoration: InputDecoration(
+        labelText: label,
+        prefixIcon: Icon(icone),
+      ),
+    );
+  }
+
+  // ─── Excluir ──────────────────────────────────────────────────────────────
+  Future<void> _confirmarExclusao({
     required String clienteId,
     required String nome,
   }) async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (_) {
-        return AlertDialog(
-          title: const Text('Excluir cliente'),
-          content: Text(
-            'Deseja excluir o cliente "$nome"?\n\n'
-            'Isso apagará também os equipamentos, preventivas e fotos relacionadas.',
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Excluir cliente'),
+        content: Text(
+          'Deseja excluir "$nome"?\n\n'
+          'Equipamentos e preventivas vinculados também serão removidos.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancelar'),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancelar'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Excluir'),
-            ),
-          ],
-        );
-      },
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Excluir'),
+          ),
+        ],
+      ),
     );
 
     if (ok == true) {
       await _service.deleteClientCascade(clienteId: clienteId);
-
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Cliente excluído com sucesso.')),
+        const SnackBar(content: Text('Cliente excluído.')),
       );
     }
   }
 
-  Future<void> _openMenu({
+  // ─── Menu do card ─────────────────────────────────────────────────────────
+  void _abrirMenu({
     required String clienteId,
-    required String nome,
-    required String telefone,
-    required String endereco,
-  }) async {
-    final action = await showModalBottomSheet<String>(
+    required Map<String, dynamic> data,
+  }) {
+    showModalBottomSheet(
       context: context,
-      builder: (_) {
-        return SafeArea(
-          child: Wrap(
-            children: [
-              ListTile(
-                leading: const Icon(Icons.edit),
-                title: const Text('Editar'),
-                onTap: () => Navigator.pop(context, 'editar'),
-              ),
-              ListTile(
-                leading: const Icon(Icons.delete),
-                title: const Text('Excluir'),
-                onTap: () => Navigator.pop(context, 'excluir'),
-              ),
-            ],
-          ),
-        );
-      },
+      builder: (sheetCtx) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.edit),
+              title: const Text('Editar'),
+              onTap: () {
+                Navigator.pop(sheetCtx);
+                _abrirDialog(
+                  clienteId: clienteId,
+                  nomeAtual:     (data['nome']     ?? '').toString(),
+                  cnpjAtual:     (data['cnpj']     ?? '').toString(),
+                  telefoneAtual: (data['telefone'] ?? '').toString(),
+                  enderecoAtual: (data['endereco'] ?? '').toString(),
+                );
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.delete, color: Colors.red),
+              title: const Text('Excluir', style: TextStyle(color: Colors.red)),
+              onTap: () {
+                Navigator.pop(sheetCtx);
+                _confirmarExclusao(
+                  clienteId: clienteId,
+                  nome: (data['nome'] ?? '').toString(),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
     );
-
-    if (action == 'editar') {
-      await _openEditDialog(
-        clienteId: clienteId,
-        nomeAtual: nome,
-        telefoneAtual: telefone,
-        enderecoAtual: endereco,
-      );
-    } else if (action == 'excluir') {
-      await _confirmDeleteClient(
-        clienteId: clienteId,
-        nome: nome,
-      );
-    }
   }
 
+  // ─── Build ────────────────────────────────────────────────────────────────
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: NeoengTheme.neoLight,
       appBar: AppBar(
         title: const Text('Clientes'),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _openAddDialog,
-        child: const Icon(Icons.add),
+        actions: [
+          TextButton.icon(
+            onPressed: _abrirDialog,
+            icon: const Icon(Icons.add, color: Colors.white),
+            label: const Text(
+              'Novo',
+              style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+            ),
+          ),
+          const SizedBox(width: 4),
+        ],
       ),
       body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
         stream: _service.watchClients(),
         builder: (context, snap) {
           if (snap.hasError) {
-            return Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text('Erro: ${snap.error}'),
-            );
+            return Center(child: Text('Erro: ${snap.error}'));
           }
           if (!snap.hasData) {
             return const Center(child: CircularProgressIndicator());
           }
 
-          final docs = snap.data!.docs;
+          final todos = snap.data!.docs;
+          final docs = _busca.isEmpty
+              ? todos
+              : todos.where((d) {
+                  final nome = (d.data()['nome'] ?? '').toString().toLowerCase();
+                  final cnpj = (d.data()['cnpj'] ?? '').toString();
+                  return nome.contains(_busca.toLowerCase()) ||
+                      cnpj.contains(_busca);
+                }).toList();
 
-          if (docs.isEmpty) {
-            return const Center(
-              child: Text('Nenhum cliente cadastrado.'),
-            );
-          }
-
-          return ListView.separated(
-            padding: const EdgeInsets.all(12),
-            itemCount: docs.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 8),
-            itemBuilder: (context, i) {
-              final data = docs[i].data();
-              final nome = (data['nome'] ?? '').toString();
-              final telefone = (data['telefone'] ?? '').toString();
-              final endereco = (data['endereco'] ?? '').toString();
-
-              return Card(
-                child: ListTile(
-                  title: Text(nome),
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (telefone.isNotEmpty) Text('📞 $telefone'),
-                      if (endereco.isNotEmpty) Text('📍 $endereco'),
-                    ],
+          return Column(
+            children: [
+              // ─── Busca ──────────────────────────────────────────────
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 6),
+                child: TextField(
+                  controller: _buscaController,
+                  onChanged: (v) => setState(() => _busca = v),
+                  decoration: InputDecoration(
+                    hintText: 'Buscar por nome ou CNPJ...',
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: _busca.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.clear),
+                            onPressed: () {
+                              _buscaController.clear();
+                              setState(() => _busca = '');
+                            },
+                          )
+                        : null,
                   ),
-                  trailing: IconButton(
-                    icon: const Icon(Icons.more_vert),
-                    onPressed: () => _openMenu(
-                      clienteId: docs[i].id,
-                      nome: nome,
-                      telefone: telefone,
-                      endereco: endereco,
+                ),
+              ),
+
+              // ─── Lista ──────────────────────────────────────────────
+              if (todos.isEmpty)
+                Expanded(
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.people_outline,
+                            size: 64, color: Colors.grey.shade300),
+                        const SizedBox(height: 12),
+                        Text(
+                          'Nenhum cliente cadastrado.',
+                          style: TextStyle(
+                              color: Colors.grey.shade500, fontSize: 15),
+                        ),
+                        const SizedBox(height: 16),
+                        FilledButton.icon(
+                          onPressed: _abrirDialog,
+                          icon: const Icon(Icons.add),
+                          label: const Text('Cadastrar primeiro cliente'),
+                        ),
+                      ],
                     ),
                   ),
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => EquipamentosPage(
-                          clienteId: docs[i].id,
-                          clienteNome: nome,
+                )
+              else if (docs.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(
+                    'Nenhum resultado para "$_busca".',
+                    style: TextStyle(color: Colors.grey.shade500),
+                    textAlign: TextAlign.center,
+                  ),
+                )
+              else
+                Expanded(
+                  child: ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 80),
+                    itemCount: docs.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 8),
+                    itemBuilder: (context, i) {
+                      final data  = docs[i].data();
+                      final nome  = (data['nome']     ?? '').toString();
+                      final cnpj  = (data['cnpj']     ?? '').toString();
+                      final tel   = (data['telefone'] ?? '').toString();
+                      final end   = (data['endereco'] ?? '').toString();
+
+                      return Card(
+                        child: ListTile(
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 10),
+                          leading: CircleAvatar(
+                            backgroundColor: NeoengTheme.neoBlue
+                                .withValues(alpha: 0.10),
+                            child: Text(
+                              nome.isNotEmpty ? nome[0].toUpperCase() : '?',
+                              style: const TextStyle(
+                                color: NeoengTheme.neoBlue,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                          title: Text(
+                            nome,
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          subtitle: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (cnpj.isNotEmpty)
+                                _subItem(Icons.badge_outlined, 'CNPJ: $cnpj'),
+                              if (tel.isNotEmpty)
+                                _subItem(Icons.phone_outlined, tel),
+                              if (end.isNotEmpty)
+                                _subItemOverflow(Icons.location_on_outlined, end),
+                            ],
+                          ),
+                          isThreeLine: cnpj.isNotEmpty || tel.isNotEmpty,
+                          trailing: IconButton(
+                            icon: const Icon(Icons.more_vert),
+                            onPressed: () => _abrirMenu(
+                              clienteId: docs[i].id,
+                              data: data,
+                            ),
+                          ),
                         ),
-                      ),
-                    );
-                  },
+                      );
+                    },
+                  ),
                 ),
-              );
-            },
+            ],
           );
         },
       ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _abrirDialog,
+        icon: const Icon(Icons.person_add),
+        label: const Text('Novo Cliente'),
+        backgroundColor: NeoengTheme.neoOrange,
+        foregroundColor: Colors.white,
+      ),
     );
   }
+
+  Widget _subItem(IconData icone, String texto) => Padding(
+        padding: const EdgeInsets.only(top: 2),
+        child: Row(
+          children: [
+            Icon(icone, size: 13, color: Colors.grey.shade500),
+            const SizedBox(width: 4),
+            Text(texto, style: const TextStyle(fontSize: 12)),
+          ],
+        ),
+      );
+
+  Widget _subItemOverflow(IconData icone, String texto) => Padding(
+        padding: const EdgeInsets.only(top: 2),
+        child: Row(
+          children: [
+            Icon(icone, size: 13, color: Colors.grey.shade500),
+            const SizedBox(width: 4),
+            Expanded(
+              child: Text(
+                texto,
+                style: const TextStyle(fontSize: 12),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      );
 }

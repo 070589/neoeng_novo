@@ -17,6 +17,7 @@ class ClientsService {
 
   Future<void> addClient({
     required String nome,
+    String? cnpj,
     String? telefone,
     String? endereco,
   }) async {
@@ -24,6 +25,7 @@ class ClientsService {
 
     await _col.add({
       'nome': nome.trim(),
+      'cnpj': (cnpj ?? '').trim(),
       'telefone': (telefone ?? '').trim(),
       'endereco': (endereco ?? '').trim(),
       'criadoPor': uid,
@@ -35,11 +37,13 @@ class ClientsService {
   Future<void> updateClient({
     required String clienteId,
     required String nome,
+    String? cnpj,
     String? telefone,
     String? endereco,
   }) async {
     await _col.doc(clienteId).update({
       'nome': nome.trim(),
+      'cnpj': (cnpj ?? '').trim(),
       'telefone': (telefone ?? '').trim(),
       'endereco': (endereco ?? '').trim(),
       'atualizadoEm': FieldValue.serverTimestamp(),

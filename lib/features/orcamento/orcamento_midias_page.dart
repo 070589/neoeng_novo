@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../shared/neoeng_theme.dart';
 
 class OrcamentoMidiasPage extends StatefulWidget {
   final String orcamentoId;
@@ -25,9 +26,6 @@ class _OrcamentoMidiasPageState extends State<OrcamentoMidiasPage> {
     bucket: 'gs://neoeng-33400.firebasestorage.app',
   );
 
-  static const Color _neoBlue = Color(0xFF1F4E9D);
-  static const Color _neoOrange = Color(0xFFF28C28);
-  static const Color _neoLight = Color(0xFFF7F9FC);
 
   bool _estaSubindo = false;
 
@@ -287,14 +285,14 @@ class _OrcamentoMidiasPageState extends State<OrcamentoMidiasPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _neoLight,
+      backgroundColor: NeoengTheme.neoLight,
       appBar: AppBar(
         title: const Text('Fotos do Orçamento'),
-        backgroundColor: _neoBlue,
+        backgroundColor: NeoengTheme.neoBlue,
         foregroundColor: Colors.white,
       ),
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: _neoOrange,
+        backgroundColor: NeoengTheme.neoOrange,
         foregroundColor: Colors.white,
         onPressed: _estaSubindo ? null : _escolherFonteImagem,
         icon: _estaSubindo
@@ -365,7 +363,7 @@ class _OrcamentoMidiasPageState extends State<OrcamentoMidiasPage> {
                       Image.network(
                         url,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(
+                        errorBuilder: (_, _, _) => Container(
                           color: Colors.grey.shade200,
                           alignment: Alignment.center,
                           child: const Icon(Icons.broken_image),

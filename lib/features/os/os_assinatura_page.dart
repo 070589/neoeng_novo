@@ -31,6 +31,7 @@ class _OSAssinaturaPageState extends State<OSAssinaturaPage> {
   );
 
   final TextEditingController _nomeClienteController = TextEditingController();
+  final TextEditingController _cpfController = TextEditingController();
 
   bool _salvando = false;
 
@@ -38,6 +39,7 @@ class _OSAssinaturaPageState extends State<OSAssinaturaPage> {
   void dispose() {
     _controller.dispose();
     _nomeClienteController.dispose();
+    _cpfController.dispose();
     super.dispose();
   }
 
@@ -98,6 +100,7 @@ class _OSAssinaturaPageState extends State<OSAssinaturaPage> {
         'assinaturaClienteUrl': url,
         'assinaturaClientePath': storagePath,
         'nomeClienteAssinatura': nomeCliente,
+        'cpfClienteAssinatura': _cpfController.text.trim(),
         'assinaturaClienteEm': FieldValue.serverTimestamp(),
         'atualizadoEm': FieldValue.serverTimestamp(),
       });
@@ -126,6 +129,14 @@ class _OSAssinaturaPageState extends State<OSAssinaturaPage> {
     _controller.clear();
   }
 
+  String _formatarCpf(String v) {
+    final digits = v.replaceAll(RegExp(r'[^\d]'), '');
+    if (digits.length <= 3) return digits;
+    if (digits.length <= 6) return '${digits.substring(0, 3)}.${digits.substring(3)}';
+    if (digits.length <= 9) return '${digits.substring(0, 3)}.${digits.substring(3, 6)}.${digits.substring(6)}';
+    return '${digits.substring(0, 3)}.${digits.substring(3, 6)}.${digits.substring(6, 9)}-${digits.substring(9, digits.length > 11 ? 11 : digits.length)}';
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -142,6 +153,28 @@ class _OSAssinaturaPageState extends State<OSAssinaturaPage> {
                 labelText: 'Nome do cliente / responsável',
                 border: OutlineInputBorder(),
               ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _cpfController,
+              keyboardType: TextInputType.number,
+              maxLength: 14,
+              decoration: const InputDecoration(
+                labelText: 'CPF do cliente',
+                hintText: '000.000.000-00',
+                border: OutlineInputBorder(),
+                counterText: '',
+              ),
+              onChanged: (v) {
+                final formatted = _formatarCpf(v);
+                if (formatted != v) {
+                  _cpfController.value = TextEditingValue(
+                    text: formatted,
+                    selection: TextSelection.collapsed(
+                        offset: formatted.length),
+                  );
+                }
+              },
             ),
             const SizedBox(height: 16),
             Container(

@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../shared/neoeng_theme.dart';
 
 class OSMidiasPage extends StatefulWidget {
   final String osId;
@@ -22,9 +23,6 @@ class _OSMidiasPageState extends State<OSMidiasPage> {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
   final FirebaseStorage _storage = FirebaseStorage.instance;
 
-  static const Color _neoBlue = Color(0xFF1F4E9D);
-  static const Color _neoOrange = Color(0xFFF28C28);
-  static const Color _neoLight = Color(0xFFF7F9FC);
 
   bool _estaSubindo = false;
 
@@ -263,14 +261,14 @@ class _OSMidiasPageState extends State<OSMidiasPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _neoLight,
+      backgroundColor: NeoengTheme.neoLight,
       appBar: AppBar(
         title: const Text('Fotos da OS'),
-        backgroundColor: _neoBlue,
+        backgroundColor: NeoengTheme.neoBlue,
         foregroundColor: Colors.white,
       ),
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: _neoOrange,
+        backgroundColor: NeoengTheme.neoOrange,
         foregroundColor: Colors.white,
         onPressed: _estaSubindo ? null : _escolherFonteImagem,
         icon: _estaSubindo

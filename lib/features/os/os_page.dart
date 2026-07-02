@@ -1,11 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import 'package:table_calendar/table_calendar.dart';
-import 'package:intl/intl.dart';
 
 import '../../core/services/os_notification_service.dart';
 import 'nova_os_page.dart';
 import 'os_detalhe_page.dart';
+import '../../shared/neoeng_theme.dart';
 
 class OSPage extends StatefulWidget {
   const OSPage({super.key});
@@ -17,26 +16,18 @@ class OSPage extends StatefulWidget {
 class _OSPageState extends State<OSPage> {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
 
-  static const Color _neoBlue = Color(0xFF1F4E9D);
-  static const Color _neoOrange = Color(0xFFF28C28);
-  static const Color _neoLight = Color(0xFFF7F9FC);
-  static const Color _neoText = Color(0xFF1E2A39);
 
-  DateTime _focusedDay = DateTime.now();
-  DateTime _selectedDay = DateTime.now();
-
-  // dia | abertas | atrasadas | fechadas
-  String _modoLista = 'dia';
+  // abertas | atrasadas | fechadas (padrão: abertas)
+  String _modoLista = 'abertas';
 
   int _ultimaQtdAtrasadasNotificada = -1;
 
-  bool _mesmoDia(DateTime a, DateTime b) {
-    return a.year == b.year && a.month == b.month && a.day == b.day;
-  }
-
   String _fmtData(Timestamp? ts) {
     if (ts == null) return '—';
-    return DateFormat('dd/MM/yyyy').format(ts.toDate());
+    final dt = ts.toDate();
+    final d = dt.day.toString().padLeft(2, '0');
+    final m = dt.month.toString().padLeft(2, '0');
+    return '$d/$m/${dt.year}';
   }
 
   bool _isAtrasada(Map<String, dynamic> data) {
@@ -46,16 +37,50 @@ class _OSPageState extends State<OSPage> {
       return false;
     }
 
-    final raw = data['dataAgendamento'];
-    if (raw is! Timestamp) return false;
+    final tipo = (data['tipoAgendamento'] ?? 'unico').toString();
 
-    final dataAgendada = raw.toDate();
+    DateTime? dataLimite;
+
+    if (tipo == 'avulso') {
+      // Considera atrasada apenas se a ÚLTIMA data avulsa já passou.
+      final rawLista = data['datasAvulsas'];
+      if (rawLista is List) {
+        final datas = rawLista
+            .whereType<Timestamp>()
+            .map((ts) => ts.toDate())
+            .toList();
+        if (datas.isNotEmpty) {
+          datas.sort();
+          dataLimite = datas.last;
+        }
+      }
+      // Fallback caso datasAvulsas não esteja disponível.
+      dataLimite ??= (data['dataAgendamento'] is Timestamp)
+          ? (data['dataAgendamento'] as Timestamp).toDate()
+          : null;
+    } else if (tipo == 'continuo') {
+      // Considera atrasada apenas se a data FIM do período já passou.
+      final rawFim = data['dataFim'];
+      if (rawFim is Timestamp) {
+        dataLimite = rawFim.toDate();
+      } else if (data['dataAgendamento'] is Timestamp) {
+        dataLimite = (data['dataAgendamento'] as Timestamp).toDate();
+      }
+    } else {
+      // único
+      if (data['dataAgendamento'] is Timestamp) {
+        dataLimite = (data['dataAgendamento'] as Timestamp).toDate();
+      }
+    }
+
+    if (dataLimite == null) return false;
+
     final hoje = DateTime.now();
 
     final dataSemHora = DateTime(
-      dataAgendada.year,
-      dataAgendada.month,
-      dataAgendada.day,
+      dataLimite.year,
+      dataLimite.month,
+      dataLimite.day,
     );
 
     final hojeSemHora = DateTime(
@@ -65,19 +90,6 @@ class _OSPageState extends State<OSPage> {
     );
 
     return dataSemHora.isBefore(hojeSemHora);
-  }
-
-  List<QueryDocumentSnapshot<Map<String, dynamic>>> _osDoDia(
-    List<QueryDocumentSnapshot<Map<String, dynamic>>> docs,
-    DateTime dia,
-  ) {
-    return docs.where((doc) {
-      final data = doc.data();
-      final raw = data['dataAgendamento'];
-      if (raw is! Timestamp) return false;
-
-      return _mesmoDia(raw.toDate(), dia);
-    }).toList();
   }
 
   List<QueryDocumentSnapshot<Map<String, dynamic>>> _osAbertas(
@@ -161,7 +173,7 @@ class _OSPageState extends State<OSPage> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: cor.withOpacity(0.14),
+        color: cor.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(18),
       ),
       child: Text(
@@ -183,7 +195,7 @@ class _OSPageState extends State<OSPage> {
     required bool selecionado,
     required VoidCallback onTap,
   }) {
-    final bgColor = selecionado ? cor.withOpacity(0.12) : Colors.white;
+    final bgColor = selecionado ? cor.withValues(alpha: 0.12) : Colors.white;
     final borderColor = selecionado ? cor : Colors.grey.shade200;
 
     return GestureDetector(
@@ -200,7 +212,7 @@ class _OSPageState extends State<OSPage> {
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.03),
+              color: Colors.black.withValues(alpha: 0.03),
               blurRadius: 8,
               offset: const Offset(0, 3),
             ),
@@ -211,7 +223,7 @@ class _OSPageState extends State<OSPage> {
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: cor.withOpacity(0.14),
+                color: cor.withValues(alpha: 0.14),
                 shape: BoxShape.circle,
               ),
               child: Icon(
@@ -236,7 +248,7 @@ class _OSPageState extends State<OSPage> {
               style: const TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
-                color: _neoText,
+                color: NeoengTheme.neoText,
               ),
             ),
           ],
@@ -254,7 +266,7 @@ class _OSPageState extends State<OSPage> {
       case 'fechadas':
         return 'Ordens fechadas';
       default:
-        return 'Ordens do dia ${DateFormat('dd/MM/yyyy').format(_selectedDay)}';
+        return 'Ordens em aberto';
     }
   }
 
@@ -265,13 +277,13 @@ class _OSPageState extends State<OSPage> {
   }) async {
     final action = await showModalBottomSheet<String>(
       context: context,
-      builder: (_) => SafeArea(
+      builder: (sheetContext) => SafeArea(
         child: Wrap(
           children: [
             ListTile(
               leading: const Icon(Icons.edit),
               title: const Text('Editar cadastro'),
-              onTap: () => Navigator.pop(context, 'editar'),
+              onTap: () => Navigator.pop(sheetContext, 'editar'),
             ),
             ListTile(
               leading: const Icon(Icons.delete, color: Colors.red),
@@ -279,7 +291,7 @@ class _OSPageState extends State<OSPage> {
                 'Excluir OS',
                 style: TextStyle(color: Colors.red),
               ),
-              onTap: () => Navigator.pop(context, 'excluir'),
+              onTap: () => Navigator.pop(sheetContext, 'excluir'),
             ),
           ],
         ),
@@ -311,16 +323,16 @@ class _OSPageState extends State<OSPage> {
   }) async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (_) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: const Text('Excluir OS'),
         content: Text('Tem certeza que deseja apagar $numeroOS?'),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context, false),
+            onPressed: () => Navigator.pop(dialogContext, false),
             child: const Text('Cancelar'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(context, true),
+            onPressed: () => Navigator.pop(dialogContext, true),
             child: const Text('Excluir'),
           ),
         ],
@@ -341,32 +353,11 @@ class _OSPageState extends State<OSPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _neoLight,
+      backgroundColor: NeoengTheme.neoLight,
       appBar: AppBar(
         title: const Text('Ordens de Serviço'),
-        backgroundColor: _neoBlue,
+        backgroundColor: NeoengTheme.neoBlue,
         foregroundColor: Colors.white,
-      ),
-      bottomNavigationBar: Padding(
-        padding: const EdgeInsets.all(12),
-        child: ElevatedButton.icon(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: _neoOrange,
-            foregroundColor: Colors.white,
-            minimumSize: const Size.fromHeight(52),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-          ),
-          onPressed: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const NovaOSPage()),
-            );
-          },
-          icon: const Icon(Icons.add),
-          label: const Text('Nova OS'),
-        ),
       ),
       body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
         stream: _db.collection('ordens_servico').snapshots(),
@@ -385,7 +376,6 @@ class _OSPageState extends State<OSPage> {
 
           final docs = snap.data!.docs;
 
-          final osDoDia = _osDoDia(docs, _selectedDay);
           final osAbertas = _osAbertas(docs);
           final osAtrasadas = _osAtrasadas(docs);
           final osFechadas = _osFechadas(docs);
@@ -393,9 +383,6 @@ class _OSPageState extends State<OSPage> {
           List<QueryDocumentSnapshot<Map<String, dynamic>>> listaExibida;
 
           switch (_modoLista) {
-            case 'abertas':
-              listaExibida = osAbertas;
-              break;
             case 'atrasadas':
               listaExibida = osAtrasadas;
               break;
@@ -403,7 +390,7 @@ class _OSPageState extends State<OSPage> {
               listaExibida = osFechadas;
               break;
             default:
-              listaExibida = osDoDia;
+              listaExibida = osAbertas;
           }
 
           WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -412,84 +399,28 @@ class _OSPageState extends State<OSPage> {
 
           return Column(
             children: [
-              Container(
-                color: Colors.white,
-                padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
-                child: TableCalendar(
-                  locale: 'pt_BR',
-                  firstDay: DateTime(2024),
-                  lastDay: DateTime(2100),
-                  focusedDay: _focusedDay,
-                  rowHeight: 40,
-                  headerStyle: const HeaderStyle(
-                    titleCentered: true,
-                    formatButtonVisible: false,
-                    titleTextStyle: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
+              // ── Botão Nova OS ──────────────────────────────────────────
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 44,
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: NeoengTheme.neoOrange,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
-                  ),
-                  daysOfWeekStyle: const DaysOfWeekStyle(
-                    weekdayStyle: TextStyle(fontSize: 12),
-                    weekendStyle: TextStyle(fontSize: 12),
-                  ),
-                  calendarStyle: CalendarStyle(
-                    defaultTextStyle: const TextStyle(fontSize: 13),
-                    weekendTextStyle: const TextStyle(fontSize: 13),
-                    outsideTextStyle: TextStyle(
-                      fontSize: 13,
-                      color: Colors.grey.shade400,
-                    ),
-                    todayDecoration: BoxDecoration(
-                      color: _neoOrange.withOpacity(0.75),
-                      shape: BoxShape.circle,
-                    ),
-                    selectedDecoration: const BoxDecoration(
-                      color: _neoBlue,
-                      shape: BoxShape.circle,
-                    ),
-                    cellMargin: const EdgeInsets.all(2),
-                  ),
-                  selectedDayPredicate: (day) => _mesmoDia(day, _selectedDay),
-                  onDaySelected: (selectedDay, focusedDay) {
-                    setState(() {
-                      _selectedDay = selectedDay;
-                      _focusedDay = focusedDay;
-                      _modoLista = 'dia';
-                    });
-                  },
-                  eventLoader: (day) {
-                    return docs.where((doc) {
-                      final raw = doc.data()['dataAgendamento'];
-                      if (raw is! Timestamp) return false;
-                      return _mesmoDia(raw.toDate(), day);
-                    }).toList();
-                  },
-                  calendarBuilders: CalendarBuilders(
-                    markerBuilder: (context, date, events) {
-                      final eventos = docs.where((doc) {
-                        final raw = doc.data()['dataAgendamento'];
-                        if (raw is! Timestamp) return false;
-                        return _mesmoDia(raw.toDate(), date);
-                      }).toList();
-
-                      if (eventos.isEmpty) return null;
-
-                      final temAtrasada =
-                          eventos.any((e) => _isAtrasada(e.data()));
-
-                      return Positioned(
-                        bottom: 4,
-                        child: Container(
-                          width: 8,
-                          height: 8,
-                          decoration: BoxDecoration(
-                            color: temAtrasada ? Colors.red : _neoOrange,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const NovaOSPage()),
                       );
                     },
+                    icon: const Icon(Icons.add, size: 18),
+                    label: const Text('Nova OS'),
                   ),
                 ),
               ),
@@ -556,19 +487,11 @@ class _OSPageState extends State<OSPage> {
                         style: const TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 15,
-                          color: _neoText,
+                          color: NeoengTheme.neoText,
                         ),
                       ),
                     ),
-                    if (_modoLista != 'dia')
-                      TextButton(
-                        onPressed: () {
-                          setState(() {
-                            _modoLista = 'dia';
-                          });
-                        },
-                        child: const Text('Voltar ao dia'),
-                      ),
+
                   ],
                 ),
               ),
@@ -597,12 +520,12 @@ class _OSPageState extends State<OSPage> {
                               border: Border.all(
                                 color: atrasada
                                     ? Colors.red
-                                    : _neoBlue.withOpacity(0.10),
+                                    : NeoengTheme.neoBlue.withValues(alpha: 0.10),
                                 width: atrasada ? 2 : 1,
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.black.withOpacity(0.03),
+                                  color: Colors.black.withValues(alpha: 0.03),
                                   blurRadius: 6,
                                   offset: const Offset(0, 2),
                                 ),
@@ -635,7 +558,7 @@ class _OSPageState extends State<OSPage> {
                                           numeroOS,
                                           style: const TextStyle(
                                             fontWeight: FontWeight.bold,
-                                            color: _neoBlue,
+                                            color: NeoengTheme.neoBlue,
                                             fontSize: 16,
                                           ),
                                         ),
@@ -649,7 +572,7 @@ class _OSPageState extends State<OSPage> {
                                       'Cliente: ${data['clienteNome'] ?? ''}\n'
                                       'Data: ${_fmtData(data['dataAgendamento'] as Timestamp?)}',
                                       style: const TextStyle(
-                                        color: _neoText,
+                                        color: NeoengTheme.neoText,
                                         height: 1.35,
                                       ),
                                     ),

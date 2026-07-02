@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
 import '../../core/services/pdf_os_service.dart';
@@ -30,14 +31,62 @@ class _OSPdfPageState extends State<OSPdfPage> {
     );
   }
 
+  // Mesmo padrão do orçamento, mas começa com "Ordem_de_Servico"
+  String _montarNomeArquivo(Map<String, dynamic> data) {
+    final cliente = _limpar(
+      (data['clienteNome'] ?? 'Cliente').toString(),
+    );
+    final local = _limpar(
+      (data['local'] ?? 'Local').toString(),
+    );
+    final numero = _limpar(
+      (data['numeroOS'] ?? widget.numeroOS).toString(),
+    );
+
+    // Extrai mês e ano da data de agendamento (ou criadoEm como fallback)
+    final ts = data['dataAgendamento'] ?? data['criadoEm'];
+    String mes = '';
+    String ano = '';
+    if (ts is Timestamp) {
+      final dt = ts.toDate();
+      mes = dt.month.toString().padLeft(2, '0');
+      ano = dt.year.toString();
+    }
+
+    return 'Ordem_de_Servico_${cliente}_${local}_N${numero}_${mes}_${ano}.pdf';
+  }
+
+  String _limpar(String s) {
+    return s
+        .replaceAll(RegExp(r'[^\w\s]'), '')
+        .replaceAll(RegExp(r'\s+'), '_')
+        .trim();
+  }
+
+  Future<String> _buscarNomeArquivo() async {
+    try {
+      final doc = await FirebaseFirestore.instance
+          .collection('ordens_servico')
+          .doc(widget.osId)
+          .get();
+      if (doc.exists && doc.data() != null) {
+        return _montarNomeArquivo(doc.data()!);
+      }
+    } catch (_) {}
+    return 'Ordem_de_Servico_${widget.numeroOS}.pdf';
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: Text('PDF • ${widget.numeroOS}'),
+        backgroundColor: const Color(0xFF1F4E9D),
+        foregroundColor: Colors.white,
       ),
-      body: FutureBuilder<Uint8List>(
-        future: _futurePdf,
+      body: FutureBuilder<(Uint8List, String)>(
+        future: Future.wait([_futurePdf, _buscarNomeArquivo()])
+            .then((r) => (r[0] as Uint8List, r[1] as String)),
         builder: (context, snap) {
           if (snap.hasError) {
             return Padding(
@@ -47,12 +96,11 @@ class _OSPdfPageState extends State<OSPdfPage> {
           }
 
           if (!snap.hasData) {
-            return const Center(
-              child: CircularProgressIndicator(),
-            );
+            return const Center(child: CircularProgressIndicator());
           }
 
-          final bytes = snap.data!;
+          final bytes     = snap.data!.$1;
+          final nomeArq   = snap.data!.$2;
 
           return PdfPreview(
             build: (format) async => bytes,
@@ -60,6 +108,7 @@ class _OSPdfPageState extends State<OSPdfPage> {
             allowSharing: true,
             canChangeOrientation: false,
             canChangePageFormat: false,
+            pdfFileName: nomeArq,
           );
         },
       ),

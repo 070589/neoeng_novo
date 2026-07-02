@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
@@ -114,7 +112,24 @@ class PdfOrcamentoService {
             ),
 
             pw.SizedBox(height: 10),
-            _tituloSecao(tema, '5. OBSERVAÇÕES TÉCNICAS'),
+            _tituloSecao(tema, '5. ITENS DO ESCOPO'),
+            pw.SizedBox(height: 6),
+            _tabelaItensEscopo(tema, data['itensEscopo']),
+
+            pw.SizedBox(height: 10),
+            _tituloSecao(tema, '6. LISTA DE MATERIAIS'),
+            pw.SizedBox(height: 6),
+            _tabelaMateriais(tema, data['materiais']),
+
+            pw.SizedBox(height: 10),
+            _tituloSecao(tema, '7. EQUIPE E TEMPO DE SERVICO'),
+            _caixaInfo(
+              tema,
+              _linhasEquipeTempo(data),
+            ),
+
+            pw.SizedBox(height: 10),
+            _tituloSecao(tema, '8. OBSERVACOES TECNICAS'),
             _caixaTexto(
               tema,
               _texto(data['observacoesTecnicas']),
@@ -122,7 +137,7 @@ class PdfOrcamentoService {
 
             if (fotos.isNotEmpty) ...[
               pw.SizedBox(height: 12),
-              _tituloSecao(tema, '6. REGISTRO FOTOGRÁFICO'),
+              _tituloSecao(tema, '9. REGISTRO FOTOGRAFICO'),
               pw.SizedBox(height: 8),
               pw.Center(
                 child: pw.Wrap(
@@ -294,6 +309,142 @@ class PdfOrcamentoService {
     ),
   );
 }
+  pw.Widget _tabelaMateriais(_TemaPdfOrcamento tema, dynamic materiais) {
+    // Se não houver materiais, retorna widget vazio
+    if (materiais == null) return pw.SizedBox();
+    final lista = materiais is List ? materiais : [];
+    final itens = lista
+        .whereType<Map>()
+        .where((m) => (m['descricao'] ?? '').toString().trim().isNotEmpty)
+        .toList();
+
+    if (itens.isEmpty) return pw.SizedBox();
+
+    final headerStyle = pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 9);
+    final cellStyle = pw.TextStyle(fontSize: 9);
+    final borderColor = tema.primary;
+
+    pw.Widget cell(String text, {bool header = false, pw.TextAlign align = pw.TextAlign.left}) =>
+        pw.Container(
+          padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+          child: pw.Text(text, style: header ? headerStyle : cellStyle, textAlign: align),
+        );
+
+    return pw.Table(
+      border: pw.TableBorder.all(color: borderColor, width: 0.5),
+      columnWidths: {
+        0: const pw.FixedColumnWidth(30),   // Nº
+        1: const pw.FlexColumnWidth(5),      // Descrição
+        2: const pw.FixedColumnWidth(35),    // Qtd
+        3: const pw.FixedColumnWidth(45),    // Unidade
+      },
+      children: [
+        // Cabeçalho
+        pw.TableRow(
+          decoration: pw.BoxDecoration(color: tema.primary),
+          children: [
+            pw.Container(
+              padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+              child: pw.Text('N°', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 9, color: PdfColors.white)),
+            ),
+            pw.Container(
+              padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+              child: pw.Text('Descrição', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 9, color: PdfColors.white)),
+            ),
+            pw.Container(
+              padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+              child: pw.Text('Qtd', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 9, color: PdfColors.white), textAlign: pw.TextAlign.center),
+            ),
+            pw.Container(
+              padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+              child: pw.Text('Unidade', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 9, color: PdfColors.white)),
+            ),
+          ],
+        ),
+        // Linhas de dados
+        ...itens.asMap().entries.map((entry) {
+          final i = entry.key;
+          final m = entry.value;
+          final bgColor = i.isEven ? PdfColors.white : const PdfColor.fromInt(0xFFF5F7FA);
+          return pw.TableRow(
+            decoration: pw.BoxDecoration(color: bgColor),
+            children: [
+              cell('${i + 1}', align: pw.TextAlign.center),
+              cell((m['descricao'] ?? '').toString()),
+              cell((m['qtd'] ?? '').toString(), align: pw.TextAlign.center),
+              cell((m['unidade'] ?? '').toString()),
+            ],
+          );
+        }),
+      ],
+    );
+  }
+
+  pw.Widget _tabelaItensEscopo(_TemaPdfOrcamento tema, dynamic itensEscopo) {
+    // Se não houver itens do escopo, retorna widget vazio
+    if (itensEscopo == null) return pw.SizedBox();
+    final lista = itensEscopo is List ? itensEscopo : [];
+    final itens = lista
+        .whereType<Map>()
+        .where((it) => (it['descricao'] ?? '').toString().trim().isNotEmpty)
+        .toList();
+
+    if (itens.isEmpty) return pw.SizedBox();
+
+    final headerStyle = pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 9);
+    final cellStyle = pw.TextStyle(fontSize: 9);
+    final borderColor = tema.primary;
+
+    pw.Widget cell(String text, {bool header = false, pw.TextAlign align = pw.TextAlign.left}) =>
+        pw.Container(
+          padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+          child: pw.Text(text, style: header ? headerStyle : cellStyle, textAlign: align),
+        );
+
+    return pw.Table(
+      border: pw.TableBorder.all(color: borderColor, width: 0.5),
+      columnWidths: {
+        0: const pw.FixedColumnWidth(30),   // Nº
+        1: const pw.FixedColumnWidth(40),   // Qtd
+        2: const pw.FlexColumnWidth(5),     // Descrição
+      },
+      children: [
+        // Cabeçalho
+        pw.TableRow(
+          decoration: pw.BoxDecoration(color: tema.primary),
+          children: [
+            pw.Container(
+              padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+              child: pw.Text('N°', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 9, color: PdfColors.white), textAlign: pw.TextAlign.center),
+            ),
+            pw.Container(
+              padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+              child: pw.Text('Qtd', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 9, color: PdfColors.white), textAlign: pw.TextAlign.center),
+            ),
+            pw.Container(
+              padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+              child: pw.Text('Descrição', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 9, color: PdfColors.white)),
+            ),
+          ],
+        ),
+        // Linhas de dados
+        ...itens.asMap().entries.map((entry) {
+          final i = entry.key;
+          final it = entry.value;
+          final bgColor = i.isEven ? PdfColors.white : const PdfColor.fromInt(0xFFF5F7FA);
+          return pw.TableRow(
+            decoration: pw.BoxDecoration(color: bgColor),
+            children: [
+              cell('${i + 1}', align: pw.TextAlign.center),
+              cell((it['quantidade'] ?? '').toString(), align: pw.TextAlign.center),
+              cell((it['descricao'] ?? '').toString()),
+            ],
+          );
+        }),
+      ],
+    );
+  }
+
   pw.Widget _tituloSecao(_TemaPdfOrcamento tema, String titulo) {
     return pw.Container(
       width: double.infinity,
@@ -471,6 +622,36 @@ class PdfOrcamentoService {
 
   return linhas;
 }
+
+  List<_LinhaPdf> _linhasEquipeTempo(Map<String, dynamic> data) {
+    final linhas = <_LinhaPdf>[];
+
+    final dias = _texto(data['estimativaDias']);
+    final horas = _texto(data['estimativaHoras']);
+
+    if (dias.isNotEmpty || horas.isNotEmpty) {
+      final partes = <String>[];
+      if (dias.isNotEmpty) partes.add('$dias dia(s)');
+      if (horas.isNotEmpty) partes.add('$horas hora(s)');
+      linhas.add(_linha('Tempo estimado', partes.join(' + ')));
+    } else {
+      linhas.add(_linha('Tempo estimado', 'Nao informado'));
+    }
+
+    final qtdTec = data['qtdTecnicos'];
+    final tecLabel = (qtdTec is int && qtdTec > 0) ? '$qtdTec tecnico(s)' : '1 tecnico';
+    linhas.add(_linha('Tecnicos', tecLabel));
+
+    if (data['precisaAjudante'] == true) {
+      final qtdAj = data['qtdAjudantes'];
+      final ajLabel = (qtdAj is int && qtdAj > 0) ? '$qtdAj ajudante(s)' : '1 ajudante';
+      linhas.add(_linha('Ajudantes', ajLabel));
+    } else {
+      linhas.add(_linha('Ajudantes', 'Nao necessario'));
+    }
+
+    return linhas;
+  }
 
 String _labelTipoPlataforma(dynamic valor) {
   switch (_texto(valor)) {

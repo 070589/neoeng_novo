@@ -38,6 +38,8 @@ class PdfOSService {
         (osData['assinaturaClienteUrl'] ?? '').toString();
     final nomeClienteAssinatura =
         (osData['nomeClienteAssinatura'] ?? '').toString();
+    final cpfClienteAssinatura =
+        (osData['cpfClienteAssinatura'] ?? '').toString();
 
     final Timestamp? dataAgendamentoTs =
         osData['dataAgendamento'] as Timestamp?;
@@ -192,6 +194,7 @@ class PdfOSService {
               tema: tema,
               assinaturaClienteImage: assinaturaClienteImage,
               nomeClienteAssinatura: nomeClienteAssinatura,
+              cpfClienteAssinatura: cpfClienteAssinatura,
             ),
           ];
         },
@@ -442,6 +445,7 @@ class PdfOSService {
     required _TemaPdfEmpresa tema,
     required pw.MemoryImage? assinaturaClienteImage,
     required String nomeClienteAssinatura,
+    required String cpfClienteAssinatura,
   }) {
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
@@ -489,6 +493,14 @@ class PdfOSService {
                         color: tema.text,
                       ),
                     ),
+                    if (cpfClienteAssinatura.isNotEmpty)
+                      pw.Text(
+                        'CPF: $cpfClienteAssinatura',
+                        style: pw.TextStyle(
+                          fontSize: 9,
+                          color: tema.text,
+                        ),
+                      ),
                   ],
                 )
               : pw.Column(
@@ -510,6 +522,14 @@ class PdfOSService {
                         color: tema.text,
                       ),
                     ),
+                    if (cpfClienteAssinatura.isNotEmpty)
+                      pw.Text(
+                        'CPF: $cpfClienteAssinatura',
+                        style: pw.TextStyle(
+                          fontSize: 9,
+                          color: tema.text,
+                        ),
+                      ),
                   ],
                 ),
         ),

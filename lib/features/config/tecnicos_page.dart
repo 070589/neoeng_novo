@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import '../../shared/neoeng_theme.dart';
 
 class TecnicosPage extends StatefulWidget {
   const TecnicosPage({super.key});
@@ -11,9 +12,6 @@ class TecnicosPage extends StatefulWidget {
 class _TecnicosPageState extends State<TecnicosPage> {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
 
-  static const Color _neoBlue = Color(0xFF1F4E9D);
-  static const Color _neoOrange = Color(0xFFF28C28);
-  static const Color _bg = Color(0xFFF7F9FC);
 
   final TextEditingController _nomeController = TextEditingController();
   bool _salvando = false;
@@ -66,7 +64,7 @@ class _TecnicosPageState extends State<TecnicosPage> {
 
     final novoNome = await showDialog<String>(
       context: context,
-      builder: (_) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: const Text('Editar técnico'),
         content: TextField(
           controller: controller,
@@ -77,11 +75,11 @@ class _TecnicosPageState extends State<TecnicosPage> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext),
             child: const Text('Cancelar'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            onPressed: () => Navigator.pop(dialogContext, controller.text.trim()),
             child: const Text('Salvar'),
           ),
         ],
@@ -111,16 +109,16 @@ class _TecnicosPageState extends State<TecnicosPage> {
   Future<void> _excluirTecnico(String docId, String nome) async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (_) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: const Text('Excluir técnico'),
         content: Text('Deseja excluir o técnico "$nome"?'),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context, false),
+            onPressed: () => Navigator.pop(dialogContext, false),
             child: const Text('Cancelar'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(context, true),
+            onPressed: () => Navigator.pop(dialogContext, true),
             child: const Text('Excluir'),
           ),
         ],
@@ -147,10 +145,10 @@ class _TecnicosPageState extends State<TecnicosPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _bg,
+      backgroundColor: NeoengTheme.neoLight,
       appBar: AppBar(
         title: const Text('Técnicos responsáveis'),
-        backgroundColor: _neoBlue,
+        backgroundColor: NeoengTheme.neoBlue,
         foregroundColor: Colors.white,
       ),
       body: Column(
@@ -178,7 +176,7 @@ class _TecnicosPageState extends State<TecnicosPage> {
                       child: ElevatedButton.icon(
                         onPressed: _salvando ? null : _salvarTecnico,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: _neoOrange,
+                          backgroundColor: NeoengTheme.neoOrange,
                           foregroundColor: Colors.white,
                           minimumSize: const Size.fromHeight(48),
                         ),
