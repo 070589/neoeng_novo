@@ -1,0 +1,116 @@
+rules_version = '2';
+
+// Regras do Firestore do app Neoeng.
+//
+// - Só entra quem tem perfil ativo em /usuarios/{uid}.
+// - Gestor lê e altera tudo.
+// - Técnico lê e altera só as OS e orçamentos em que o uid dele está no
+//   campo `participantes` (quem criou + técnico atribuído). Não exclui e
+//   não muda a atribuição; isso é do gestor.
+//
+// Deploy: firebase deploy --only firestore:rules
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function logado() {
+      return request.auth != null;
+    }
+
+    function perfilPath() {
+      return /databases/$(database)/documents/usuarios/$(request.auth.uid);
+    }
+
+    function ativo() {
+      return logado()
+        && exists(perfilPath())
+        && get(perfilPath()).data.get('ativo', true) != false;
+    }
+
+    function gestor() {
+      return ativo() && get(perfilPath()).data.role == 'gestor';
+    }
+
+    // Campos de atribuição: só o gestor altera
+    function camposDeAtribuicao() {
+      return ['participantes', 'criadoPorUid', 'criadoPorNome',
+              'tecnicoUid', 'tecnicoId', 'tecnicoResponsavel'];
+    }
+
+    function participa(data) {
+      return request.auth.uid in data.participantes;
+    }
+
+    // Técnico criando: fica como criador e único participante
+    function criacaoDoTecnico() {
+      return ativo()
+        && request.resource.data.criadoPorUid == request.auth.uid
+        && request.resource.data.participantes == [request.auth.uid]
+        && request.resource.data.get('tecnicoUid', request.auth.uid) == request.auth.uid;
+    }
+
+    function edicaoDoTecnico() {
+      return ativo()
+        && participa(resource.data)
+        && !request.resource.data.diff(resource.data).affectedKeys()
+              .hasAny(camposDeAtribuicao());
+    }
+
+    function participaDoPai(colecao, id) {
+      return request.auth.uid in
+        get(/databases/$(database)/documents/$(colecao)/$(id)).data.get('participantes', []);
+    }
+
+    // ── Usuários ───────────────────────────────────────────────────────────
+    match /usuarios/{userId} {
+      // O próprio usuário lê o perfil (o app checa se está ativo)
+      allow read: if logado() && (request.auth.uid == userId || gestor());
+      allow write: if gestor();
+    }
+
+    // ── Cadastros gerais ───────────────────────────────────────────────────
+    match /tecnicos/{id} {
+      allow read: if ativo();
+      allow write: if gestor();
+    }
+
+    match /clientes/{document=**} {
+      allow read, write: if ativo();
+    }
+
+    match /preventivas/{document=**} {
+      allow read, write: if ativo();
+    }
+
+    match /contadores/{id} {
+      allow read, write: if ativo();
+    }
+
+    // ── Ordens de serviço ──────────────────────────────────────────────────
+    match /ordens_servico/{osId} {
+      allow read: if gestor() || (ativo() && participa(resource.data));
+      allow create: if gestor() || criacaoDoTecnico();
+      allow update: if gestor() || edicaoDoTecnico();
+      allow delete: if gestor();
+
+      // Fotos e vídeos da OS. (Não usar {sub=**} aqui: ele também casa
+      // com o próprio documento da OS e liberaria a exclusão.)
+      match /midias/{midiaId} {
+        allow read, write: if gestor()
+          || (ativo() && participaDoPai('ordens_servico', osId));
+      }
+    }
+
+    // ── Orçamentos ─────────────────────────────────────────────────────────
+    match /orcamentos/{orcId} {
+      allow read: if gestor() || (ativo() && participa(resource.data));
+      allow create: if gestor() || criacaoDoTecnico();
+      allow update: if gestor() || edicaoDoTecnico();
+      allow delete: if gestor();
+
+      match /midias/{midiaId} {
+        allow read, write: if gestor()
+          || (ativo() && participaDoPai('orcamentos', orcId));
+      }
+    }
+  }
+}

@@ -1,10 +1,53 @@
 import 'package:flutter/material.dart';
 import 'tecnicos_page.dart';
 import 'usuarios_page.dart';
+import '../../core/services/acesso_service.dart';
 import '../../shared/neoeng_theme.dart';
 
 class ConfigPage extends StatelessWidget {
   const ConfigPage({super.key});
+
+  // Ajuste único: liga OS/orçamentos antigos ao técnico pelo nome,
+  // para que o técnico passe a vê-los. Pode ser repetido sem problema.
+  Future<void> _ajustarAntigos(BuildContext context) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Ajustar OS e orçamentos antigos'),
+        content: const Text(
+          'Liga as OS e orçamentos criados antes do controle de acesso ao '
+          'técnico responsável, para que cada técnico veja os seus. '
+          'Pode ser executado mais de uma vez.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Ajustar'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Ajustando registros antigos...')),
+    );
+    try {
+      final total = await AcessoService.migrarDocumentosAntigos();
+      messenger.showSnackBar(
+        SnackBar(content: Text('Pronto: $total registro(s) ajustado(s).')),
+      );
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('Erro ao ajustar registros: $e')),
+      );
+    }
+  }
 
 
   @override
@@ -79,6 +122,36 @@ class ConfigPage extends StatelessWidget {
                   context,
                   MaterialPageRoute(builder: (_) => const UsuariosPage()),
                 ),
+              ),
+            ),
+
+            const SizedBox(height: 12),
+
+            // Ajuste único dos registros antigos
+            Card(
+              elevation: 2,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: ListTile(
+                contentPadding: const EdgeInsets.all(16),
+                leading: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: NeoengTheme.neoBlue.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(Icons.sync_lock, color: NeoengTheme.neoBlue),
+                ),
+                title: const Text(
+                  'Ajustar OS e orçamentos antigos',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                subtitle: const Text(
+                  'Liga os registros antigos ao técnico responsável.',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => _ajustarAntigos(context),
               ),
             ),
           ],

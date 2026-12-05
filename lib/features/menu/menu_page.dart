@@ -4,6 +4,7 @@ import 'package:table_calendar/table_calendar.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/services/auth_service.dart';
+import '../../core/services/acesso_service.dart';
 import '../../core/services/auth_provider.dart';
 import '../clients/clients_page.dart';
 import '../config/config_page.dart';
@@ -228,15 +229,15 @@ class _MenuPageState extends State<MenuPage> {
           ),
         ],
       ),
-      body: StreamBuilder<List<QuerySnapshot<Map<String, dynamic>>>>(
-        stream: _combinedStream(),
+      body: StreamBuilder<List<List<QueryDocumentSnapshot<Map<String, dynamic>>>>>(
+        stream: _combinedStream(auth.usuario),
         builder: (context, snapshot) {
           List<QueryDocumentSnapshot<Map<String, dynamic>>> osDocs  = [];
           List<QueryDocumentSnapshot<Map<String, dynamic>>> orcDocs = [];
 
           if (snapshot.hasData) {
-            osDocs  = snapshot.data![0].docs;
-            orcDocs = snapshot.data![1].docs;
+            osDocs  = snapshot.data![0];
+            orcDocs = snapshot.data![1];
             _reconstruirEventos(osDocs, orcDocs);
           }
 
@@ -649,20 +650,31 @@ class _MenuPageState extends State<MenuPage> {
     return '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
   }
 
-  // Stream que combina OS e orçamentos em uma lista de dois snapshots
-  Stream<List<QuerySnapshot<Map<String, dynamic>>>> _combinedStream() {
-    final osStream = _db
-        .collection('ordens_servico')
-        .orderBy('dataAgendamento')
-        .snapshots();
+  // Stream que combina OS e orçamentos em duas listas de documentos.
+  // Gestor vê tudo; técnico só o que criou ou foi atribuído a ele
+  // (sem orderBy na consulta do técnico, a ordenação é feita aqui).
+  Stream<List<List<QueryDocumentSnapshot<Map<String, dynamic>>>>> _combinedStream(
+    UsuarioLogado usuario,
+  ) {
+    final osStream = usuario.isGestor
+        ? _db.collection('ordens_servico').orderBy('dataAgendamento').snapshots()
+        : AcessoService.consulta('ordens_servico', usuario).snapshots();
 
     // Combina os dois streams: atualiza sempre que OS ou orçamentos mudarem
     return osStream.asyncMap((osSnap) async {
-      final orcSnap = await _db
-          .collection('orcamentos')
-          .orderBy('criadoEm', descending: true)
-          .get();
-      return [osSnap, orcSnap];
+      if (usuario.isGestor) {
+        final orcSnap = await _db
+            .collection('orcamentos')
+            .orderBy('criadoEm', descending: true)
+            .get();
+        return [osSnap.docs, orcSnap.docs];
+      }
+      final orcSnap =
+          await AcessoService.consulta('orcamentos', usuario).get();
+      return [
+        AcessoService.ordenarPorData(osSnap.docs, 'dataAgendamento'),
+        AcessoService.ordenarPorData(orcSnap.docs, 'criadoEm', descending: true),
+      ];
     });
   }
 

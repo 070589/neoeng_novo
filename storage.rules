@@ -1,0 +1,49 @@
+rules_version = '2';
+
+// Regras do Storage do app Neoeng.
+// Fotos e assinaturas de OS/orçamentos seguem o mesmo acesso do documento
+// no Firestore: gestor ou técnico que está em `participantes`.
+//
+// Deploy: firebase deploy --only storage
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function perfil() {
+      return firestore.get(/databases/(default)/documents/usuarios/$(request.auth.uid)).data;
+    }
+
+    function ativo() {
+      return request.auth != null
+        && firestore.exists(/databases/(default)/documents/usuarios/$(request.auth.uid))
+        && perfil().get('ativo', true) != false;
+    }
+
+    function gestor() {
+      return ativo() && perfil().role == 'gestor';
+    }
+
+    function participa(colecao, id) {
+      return request.auth.uid in
+        firestore.get(/databases/(default)/documents/$(colecao)/$(id)).data.get('participantes', []);
+    }
+
+    // Limite de 15 MB por arquivo enviado
+    function tamanhoOk() {
+      return request.resource == null || request.resource.size < 15 * 1024 * 1024;
+    }
+
+    match /ordens_servico/{osId}/{arquivo=**} {
+      allow read, write: if tamanhoOk()
+        && (gestor() || (ativo() && participa('ordens_servico', osId)));
+    }
+
+    match /orcamentos/{orcId}/{arquivo=**} {
+      allow read, write: if tamanhoOk()
+        && (gestor() || (ativo() && participa('orcamentos', orcId)));
+    }
+
+    match /preventivas/{arquivo=**} {
+      allow read, write: if ativo() && tamanhoOk();
+    }
+  }
+}

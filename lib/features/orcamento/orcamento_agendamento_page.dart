@@ -1,7 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import '../../core/services/acesso_service.dart';
+import '../../core/services/auth_provider.dart';
 import '../../shared/neoeng_theme.dart';
 import '../../shared/cliente_picker.dart';
+import '../../shared/tecnico_picker.dart';
 
 enum TipoAgendamento { unico, continuo, avulso }
 
@@ -36,6 +39,12 @@ class _OrcamentoAgendamentoPageState extends State<OrcamentoAgendamentoPage> {
   bool _salvando = false;
   String _empresaLayout = 'neoeng';
 
+  // Técnico responsável (só o gestor altera)
+  String _tecnicoId       = '';
+  String _tecnicoNome     = '';
+  String _criadoPorUid    = '';
+  bool   _tecnicoAlterado = false;
+
   // ─── Agendamento ──────────────────────────────────────────────────────────
   TipoAgendamento _tipoAgendamento = TipoAgendamento.unico;
   DateTime? _dataInicio;
@@ -54,6 +63,9 @@ class _OrcamentoAgendamentoPageState extends State<OrcamentoAgendamentoPage> {
         ? null
         : d['clienteId'].toString();
     _empresaLayout = (d['empresaLayout'] ?? 'neoeng').toString();
+    _tecnicoId     = (d['tecnicoId'] ?? '').toString();
+    _tecnicoNome   = (d['tecnicoResponsavel'] ?? '').toString();
+    _criadoPorUid  = (d['criadoPorUid'] ?? '').toString();
 
     final tipo = (d['tipoAgendamento'] ?? 'unico').toString();
     _tipoAgendamento = tipo == 'continuo'
@@ -578,6 +590,7 @@ class _OrcamentoAgendamentoPageState extends State<OrcamentoAgendamentoPage> {
 
   // ─── Salvar ──────────────────────────────────────────────────────────────
   Future<void> _salvar() async {
+    final usuario     = NeoengAuthProvider.of(context).usuario;
     final empresa     = _empresaController.text.trim();
     final responsavel = _responsavelController.text.trim();
     final telefone    = _telefoneController.text.trim();
@@ -630,7 +643,17 @@ class _OrcamentoAgendamentoPageState extends State<OrcamentoAgendamentoPage> {
         final seq    = numero.toString().padLeft(4, '0');
         final codigo = 'ORC-$ano-$mes-$seq';
 
+        final controle = await AcessoService.camposCriacao(usuario);
+        if (usuario.isGestor && _tecnicoId.isNotEmpty) {
+          controle.addAll(await AcessoService.camposAtribuicao(
+            criadoPorUid: usuario.uid,
+            tecnicoId: _tecnicoId,
+            tecnicoNome: _tecnicoNome,
+          ));
+        }
+
         await _db.collection('orcamentos').add({
+          ...controle,
           ...dados,
           'codigo':          codigo,
           'ano':             agora.year,
@@ -642,6 +665,13 @@ class _OrcamentoAgendamentoPageState extends State<OrcamentoAgendamentoPage> {
         final snap = await _db.collection('orcamentos').doc(widget.orcamentoId).get();
         final statusAtual = (snap.data()?['status'] ?? 'agendado').toString();
         if (statusAtual != 'agendado') dados.remove('status');
+        if (usuario.isGestor && _tecnicoAlterado) {
+          dados.addAll(await AcessoService.camposAtribuicao(
+            criadoPorUid: _criadoPorUid,
+            tecnicoId: _tecnicoId,
+            tecnicoNome: _tecnicoNome,
+          ));
+        }
         await _db.collection('orcamentos').doc(widget.orcamentoId).update(dados);
       }
 
@@ -794,6 +824,21 @@ class _OrcamentoAgendamentoPageState extends State<OrcamentoAgendamentoPage> {
           _campo('Responsável *', _responsavelController),
           _campo('Telefone *', _telefoneController, keyboardType: TextInputType.phone),
           _campo('Local da visita', _localController),
+          // Técnico novo agendando: o orçamento já fica com ele
+          if (NeoengAuthProvider.of(context).isGestor ||
+              widget.orcamentoId.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            TecnicoPicker(
+              tecnicoId: _tecnicoId,
+              tecnicoNome: _tecnicoNome,
+              podeAlterar: NeoengAuthProvider.of(context).isGestor,
+              onChanged: (t) => setState(() {
+                _tecnicoAlterado = true;
+                _tecnicoId       = t?.id ?? '';
+                _tecnicoNome     = t?.nome ?? '';
+              }),
+            ),
+          ],
 
           const SizedBox(height: 16),
         ],

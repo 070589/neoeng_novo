@@ -1,0 +1,14 @@
+{
+  "name": "neoeng-testes-regras",
+  "private": true,
+  "type": "module",
+  "description": "Testa firestore.rules e storage.rules no emulador do Firebase",
+  "scripts": {
+    "test": "cd .. && test_regras/node_modules/.bin/firebase emulators:exec --only firestore,storage --project demo-neoeng \"node test_regras/regras.test.mjs\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.0",
+    "firebase": "^12.0.0",
+    "firebase-tools": "^15.0.0"
+  }
+}

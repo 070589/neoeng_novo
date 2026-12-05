@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:printing/printing.dart';
+import '../../core/services/auth_provider.dart';
 import '../../core/services/pdf_agenda_service.dart';
 
 class AgendaPdfPage extends StatefulWidget {
@@ -20,15 +21,27 @@ class _AgendaPdfPageState extends State<AgendaPdfPage> {
   DateTime _semanaRef = DateTime.now();
   late Future<Uint8List> _futurePdf;
 
+  bool _iniciado = false;
+
   @override
-  void initState() {
-    super.initState();
-    _gerarPdf();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Gera aqui (e não no initState) porque precisa do usuário logado
+    if (!_iniciado) {
+      _iniciado = true;
+      _futurePdf = _novoPdf();
+    }
   }
+
+  // Técnico só vê na agenda o que criou ou foi atribuído a ele
+  Future<Uint8List> _novoPdf() => _service.gerarPdfAgenda(
+        usuario: NeoengAuthProvider.of(context).usuario,
+        semana: _semanaRef,
+      );
 
   void _gerarPdf() {
     setState(() {
-      _futurePdf = _service.gerarPdfAgenda(semana: _semanaRef);
+      _futurePdf = _novoPdf();
     });
   }
 

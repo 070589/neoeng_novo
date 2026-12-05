@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/services/acesso_service.dart';
+import '../../core/services/auth_provider.dart';
 import '../../core/services/os_notification_service.dart';
 import 'nova_os_page.dart';
 import 'os_detalhe_page.dart';
@@ -275,6 +277,7 @@ class _OSPageState extends State<OSPage> {
     required String numeroOS,
     required Map<String, dynamic> data,
   }) async {
+    final isGestor = NeoengAuthProvider.of(context).isGestor;
     final action = await showModalBottomSheet<String>(
       context: context,
       builder: (sheetContext) => SafeArea(
@@ -285,7 +288,8 @@ class _OSPageState extends State<OSPage> {
               title: const Text('Editar cadastro'),
               onTap: () => Navigator.pop(sheetContext, 'editar'),
             ),
-            ListTile(
+            // Só o gestor exclui OS
+            if (isGestor) ListTile(
               leading: const Icon(Icons.delete, color: Colors.red),
               title: const Text(
                 'Excluir OS',
@@ -352,6 +356,7 @@ class _OSPageState extends State<OSPage> {
 
   @override
   Widget build(BuildContext context) {
+    final usuario = NeoengAuthProvider.of(context).usuario;
     return Scaffold(
       backgroundColor: NeoengTheme.neoLight,
       appBar: AppBar(
@@ -360,7 +365,8 @@ class _OSPageState extends State<OSPage> {
         foregroundColor: Colors.white,
       ),
       body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-        stream: _db.collection('ordens_servico').snapshots(),
+        // Gestor vê todas; técnico só as que criou ou foram atribuídas a ele
+        stream: AcessoService.consulta('ordens_servico', usuario).snapshots(),
         builder: (context, snap) {
           if (snap.hasError) {
             return Center(

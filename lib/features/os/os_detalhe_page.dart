@@ -3,7 +3,10 @@ import 'package:flutter/material.dart';
 import 'os_midias_page.dart';
 import 'os_pdf_page.dart';
 import 'os_assinatura_page.dart';
+import '../../core/services/acesso_service.dart';
+import '../../core/services/auth_provider.dart';
 import '../../shared/neoeng_theme.dart';
+import '../../shared/tecnico_picker.dart';
 
 enum _TipoAgend { unico, continuo, avulso }
 
@@ -29,6 +32,9 @@ class _OSDetalhePageState extends State<OSDetalhePage> {
   String  _assinaturaUrl   = '';
   String  _empresaLayout   = 'neoeng';
   String? _tecnicoSelecionado;
+  String  _tecnicoId       = '';
+  String  _criadoPorUid    = '';
+  bool    _tecnicoAlterado = false;
 
   DateTime? _dataAgendamento;
   DateTime? _dataFim;
@@ -79,6 +85,8 @@ class _OSDetalhePageState extends State<OSDetalhePage> {
       _tecnicoSelecionado   = (data['tecnicoResponsavel'] ?? '').toString().isEmpty
           ? null
           : (data['tecnicoResponsavel'] ?? '').toString();
+      _tecnicoId            = (data['tecnicoId'] ?? '').toString();
+      _criadoPorUid         = (data['criadoPorUid'] ?? '').toString();
       _dataAgendamento      = tsInicio?.toDate();
       _dataFim              = tsFim?.toDate();
       _datasAvulsas         = avulsas;
@@ -212,6 +220,7 @@ class _OSDetalhePageState extends State<OSDetalhePage> {
 
   // ─── Salvar ───────────────────────────────────────────────────────────────
   Future<void> _salvar() async {
+    final isGestor = NeoengAuthProvider.of(context).isGestor;
     // Monta campos de agendamento conforme tipo
     final Map<String, dynamic> dadosAgend;
     switch (_tipoAgend) {
@@ -245,7 +254,6 @@ class _OSDetalhePageState extends State<OSDetalhePage> {
       'status': _status,
       'descricaoServico': _descricaoController.text.trim(),
       'observacoesExecucao': _observacaoController.text.trim(),
-      'tecnicoResponsavel': _tecnicoSelecionado ?? '',
       'historicoAgendamentos': _historicoAgendamentos,
       'atualizadoEm': FieldValue.serverTimestamp(),
       ...dadosAgend,
@@ -253,6 +261,15 @@ class _OSDetalhePageState extends State<OSDetalhePage> {
 
     if (_status == 'fechada') {
       dados['dataFechamento'] = FieldValue.serverTimestamp();
+    }
+
+    // Só o gestor atribui técnico; o técnico não grava esses campos.
+    if (isGestor && _tecnicoAlterado) {
+      dados.addAll(await AcessoService.camposAtribuicao(
+        criadoPorUid: _criadoPorUid,
+        tecnicoId: _tecnicoId,
+        tecnicoNome: _tecnicoSelecionado ?? '',
+      ));
     }
 
     await _db.collection('ordens_servico').doc(widget.osId).update(dados);
@@ -572,34 +589,15 @@ class _OSDetalhePageState extends State<OSDetalhePage> {
             const SizedBox(height: 12),
 
             // Técnico
-            StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-              stream: _db.collection('tecnicos').orderBy('nome').snapshots(),
-              builder: (context, snap) {
-                final docs  = snap.data?.docs ?? [];
-                final nomes = docs
-                    .map((e) => (e.data()['nome'] ?? '').toString())
-                    .where((e) => e.isNotEmpty)
-                    .toList();
-
-                if (_tecnicoSelecionado != null &&
-                    _tecnicoSelecionado!.isNotEmpty &&
-                    !nomes.contains(_tecnicoSelecionado)) {
-                  nomes.add(_tecnicoSelecionado!);
-                }
-
-                return DropdownButtonFormField<String>(
-                  initialValue: nomes.contains(_tecnicoSelecionado) ? _tecnicoSelecionado : null,
-                  decoration: const InputDecoration(
-                    labelText: 'Técnico responsável',
-                    border: OutlineInputBorder(),
-                    filled: true,
-                  ),
-                  items: nomes
-                      .map((n) => DropdownMenuItem<String>(value: n, child: Text(n)))
-                      .toList(),
-                  onChanged: (v) => setState(() => _tecnicoSelecionado = v),
-                );
-              },
+            TecnicoPicker(
+              tecnicoId: _tecnicoId,
+              tecnicoNome: _tecnicoSelecionado ?? '',
+              podeAlterar: NeoengAuthProvider.of(context).isGestor,
+              onChanged: (t) => setState(() {
+                _tecnicoAlterado    = true;
+                _tecnicoId          = t?.id ?? '';
+                _tecnicoSelecionado = t?.nome;
+              }),
             ),
 
             const SizedBox(height: 12),
