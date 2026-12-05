@@ -6,6 +6,7 @@ import '../../core/services/auth_provider.dart';
 import '../../shared/neoeng_theme.dart';
 import '../../shared/cliente_picker.dart';
 import '../../shared/tecnico_picker.dart';
+import 'os_detalhe_page.dart';
 
 // Tipo de agendamento
 enum TipoAgendamento { unico, continuo, avulso }
@@ -761,7 +762,7 @@ class _NovaOSPageState extends State<NovaOSPage> {
           ));
         }
 
-        await _db.collection('ordens_servico').add({
+        final novaRef = await _db.collection('ordens_servico').add({
           ...controle,
           'numeroOS':         numeroOS,
           'clienteNome':      clienteNome,
@@ -779,6 +780,14 @@ class _NovaOSPageState extends State<NovaOSPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('OS criada com sucesso: $numeroOS')),
         );
+        // Abre direto a OS criada (para completar e gerar o PDF).
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (_) => OSDetalhePage(osId: novaRef.id, numeroOS: numeroOS),
+          ),
+        );
+        return;
       } else {
         await _db.collection('ordens_servico').doc(widget.osId).update({
           'clienteNome':      clienteNome,

@@ -276,9 +276,11 @@ class _OSDetalhePageState extends State<OSDetalhePage> {
 
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('OS atualizada!')),
+      const SnackBar(content: Text('OS salva! Você já pode gerar o PDF.')),
     );
-    Navigator.pop(context);
+    // Continua na mesma OS: recarrega os dados salvos em vez de voltar.
+    _tecnicoAlterado = false;
+    await _carregarDados();
   }
 
   // ─── Helpers ──────────────────────────────────────────────────────────────
