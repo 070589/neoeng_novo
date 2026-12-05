@@ -114,6 +114,8 @@ class AuthService {
     // Cria também o cadastro em /tecnicos com o mesmo nome e já liga
     // o login a ele (para funcionário que ainda não está em Técnicos).
     bool criarTecnico = false,
+    // Empresas do técnico criado junto ('neoeng', 'eletroengel', 'ambas')
+    String empresas = 'ambas',
   }) async {
     final appSecundario = await Firebase.initializeApp(
       name: 'cadastro_${DateTime.now().millisecondsSinceEpoch}',
@@ -136,6 +138,7 @@ class AuthService {
     if (role == UserRole.tecnico && criarTecnico) {
       final tec = await _db.collection('tecnicos').add({
         'nome': nome.trim(),
+        'empresas': empresas,
         'ativo': true,
         'criadoEm': FieldValue.serverTimestamp(),
       });

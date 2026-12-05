@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import '../../shared/empresa_layout.dart';
 import '../../shared/neoeng_theme.dart';
 
 class TecnicosPage extends StatefulWidget {
@@ -15,6 +16,7 @@ class _TecnicosPageState extends State<TecnicosPage> {
 
   final TextEditingController _nomeController = TextEditingController();
   bool _salvando = false;
+  String _empresas = EmpresasTecnico.ambas;
 
   @override
   void dispose() {
@@ -37,11 +39,13 @@ class _TecnicosPageState extends State<TecnicosPage> {
 
       await _db.collection('tecnicos').add({
         'nome': nome,
+        EmpresasTecnico.campo: _empresas,
         'ativo': true,
         'criadoEm': FieldValue.serverTimestamp(),
       });
 
       _nomeController.clear();
+      setState(() => _empresas = EmpresasTecnico.ambas);
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -59,38 +63,57 @@ class _TecnicosPageState extends State<TecnicosPage> {
     }
   }
 
-  Future<void> _editarTecnico(String docId, String nomeAtual) async {
+  Future<void> _editarTecnico(
+    String docId,
+    String nomeAtual,
+    String empresasAtual,
+  ) async {
     final controller = TextEditingController(text: nomeAtual);
+    var empresas = EmpresasTecnico.normalizar(empresasAtual);
 
-    final novoNome = await showDialog<String>(
+    final salvar = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Editar técnico'),
-        content: TextField(
-          controller: controller,
-          decoration: const InputDecoration(
-            labelText: 'Nome do técnico',
-            border: OutlineInputBorder(),
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialog) => AlertDialog(
+          title: const Text('Editar técnico'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: controller,
+                decoration: const InputDecoration(
+                  labelText: 'Nome do técnico',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              EmpresasTecnicoField(
+                valor: empresas,
+                onChanged: (v) => setDialog(() => empresas = v),
+              ),
+            ],
           ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Salvar'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, controller.text.trim()),
-            child: const Text('Salvar'),
-          ),
-        ],
       ),
     );
 
-    if (novoNome == null || novoNome.isEmpty) return;
+    final novoNome = controller.text.trim();
+    if (salvar != true || novoNome.isEmpty) return;
 
     try {
       await _db.collection('tecnicos').doc(docId).update({
         'nome': novoNome,
+        EmpresasTecnico.campo: empresas,
         'atualizadoEm': FieldValue.serverTimestamp(),
       });
 
@@ -171,6 +194,11 @@ class _TecnicosPageState extends State<TecnicosPage> {
                       ),
                     ),
                     const SizedBox(height: 12),
+                    EmpresasTecnicoField(
+                      valor: _empresas,
+                      onChanged: (v) => setState(() => _empresas = v),
+                    ),
+                    const SizedBox(height: 12),
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton.icon(
@@ -230,6 +258,8 @@ class _TecnicosPageState extends State<TecnicosPage> {
                     final doc = docs[i];
                     final data = doc.data();
                     final nome = (data['nome'] ?? '').toString();
+                    final empresas =
+                        EmpresasTecnico.normalizar(data[EmpresasTecnico.campo]);
 
                     return Card(
                       shape: RoundedRectangleBorder(
@@ -243,10 +273,11 @@ class _TecnicosPageState extends State<TecnicosPage> {
                           nome,
                           style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
+                        subtitle: Text(EmpresasTecnico.rotulo(empresas)),
                         trailing: PopupMenuButton<String>(
                           onSelected: (value) {
                             if (value == 'editar') {
-                              _editarTecnico(doc.id, nome);
+                              _editarTecnico(doc.id, nome, empresas);
                             } else if (value == 'excluir') {
                               _excluirTecnico(doc.id, nome);
                             }

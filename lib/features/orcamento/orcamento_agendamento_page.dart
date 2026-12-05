@@ -4,6 +4,7 @@ import '../../core/services/acesso_service.dart';
 import '../../core/services/auth_provider.dart';
 import '../../shared/neoeng_theme.dart';
 import '../../shared/cliente_picker.dart';
+import '../../shared/empresa_layout.dart';
 import '../../shared/tecnico_picker.dart';
 
 enum TipoAgendamento { unico, continuo, avulso }
@@ -760,22 +761,22 @@ class _OrcamentoAgendamentoPageState extends State<OrcamentoAgendamentoPage> {
           _secaoTitulo('DADOS DO CLIENTE', Icons.business),
           const SizedBox(height: 10),
 
-          DropdownButtonFormField<String>(
-            initialValue: _empresaLayout,
-            decoration: const InputDecoration(
+          // Layout PDF: segue a empresa do técnico responsável
+          EmpresaLayoutField(
+            tecnicoId: !NeoengAuthProvider.of(context).isGestor &&
+                    widget.orcamentoId.isEmpty
+                ? (NeoengAuthProvider.of(context).usuario.tecnicoId ?? '')
+                : _tecnicoId,
+            valor: _empresaLayout,
+            autoAjustar: widget.orcamentoId.isEmpty || _tecnicoAlterado,
+            onChanged: (v) => setState(() => _empresaLayout = v),
+            decoracao: const InputDecoration(
               labelText: 'Empresa / Layout do PDF',
               filled: true,
               fillColor: Colors.white,
               border: OutlineInputBorder(),
               prefixIcon: Icon(Icons.business_outlined),
             ),
-            items: const [
-              DropdownMenuItem(value: 'neoeng',      child: Text('Neoeng')),
-              DropdownMenuItem(value: 'eletroengel', child: Text('Eletroengel')),
-            ],
-            onChanged: (v) {
-              if (v != null) setState(() => _empresaLayout = v);
-            },
           ),
           const SizedBox(height: 10),
 

@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../core/services/auth_provider.dart';
+import '../../shared/empresa_layout.dart';
 import '../../shared/neoeng_theme.dart';
 
 class UsuariosPage extends StatefulWidget {
@@ -220,6 +221,7 @@ class _DialogCadastroUsuarioState extends State<_DialogCadastroUsuario> {
 
   UserRole _role = UserRole.tecnico;
   String? _tecnicoIdSelecionado = _novoTecnico;
+  String _empresas = EmpresasTecnico.ambas;
   bool _salvando = false;
   bool _senhaVisivel = false;
 
@@ -255,6 +257,7 @@ class _DialogCadastroUsuarioState extends State<_DialogCadastroUsuario> {
             : null,
         criarTecnico: _role == UserRole.tecnico &&
             _tecnicoIdSelecionado == _novoTecnico,
+        empresas: _empresas,
       );
 
       if (!mounted) return;
@@ -388,6 +391,14 @@ class _DialogCadastroUsuarioState extends State<_DialogCadastroUsuario> {
                     onChanged: (v) =>
                         setState(() => _tecnicoIdSelecionado = v),
                   ),
+                  // Empresa do técnico novo (o já cadastrado muda em Técnicos)
+                  if (_tecnicoIdSelecionado == _novoTecnico) ...[
+                    const SizedBox(height: 12),
+                    EmpresasTecnicoField(
+                      valor: _empresas,
+                      onChanged: (v) => setState(() => _empresas = v),
+                    ),
+                  ],
                 ],
               ],
             ),

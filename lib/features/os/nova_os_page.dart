@@ -5,6 +5,7 @@ import '../../core/services/acesso_service.dart';
 import '../../core/services/auth_provider.dart';
 import '../../shared/neoeng_theme.dart';
 import '../../shared/cliente_picker.dart';
+import '../../shared/empresa_layout.dart';
 import '../../shared/tecnico_picker.dart';
 import 'os_detalhe_page.dart';
 
@@ -868,20 +869,14 @@ class _NovaOSPageState extends State<NovaOSPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Layout PDF
-            DropdownButtonFormField<String>(
-              initialValue: _empresaLayout,
-              decoration: const InputDecoration(
-                labelText: 'Empresa / Layout do PDF',
-                prefixIcon: Icon(Icons.business_outlined),
-              ),
-              items: const [
-                DropdownMenuItem(value: 'neoeng',      child: Text('Neoeng')),
-                DropdownMenuItem(value: 'eletroengel', child: Text('Eletroengel')),
-              ],
-              onChanged: (v) {
-                if (v != null) setState(() => _empresaLayout = v);
-              },
+            // Layout PDF: segue a empresa do técnico responsável
+            EmpresaLayoutField(
+              tecnicoId: !usuario.isGestor && !editando
+                  ? (usuario.tecnicoId ?? '')
+                  : _tecnicoId,
+              valor: _empresaLayout,
+              autoAjustar: !editando || _tecnicoAlterado,
+              onChanged: (v) => setState(() => _empresaLayout = v),
             ),
 
             const SizedBox(height: 16),
