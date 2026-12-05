@@ -4,6 +4,9 @@ import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import 'acesso_service.dart';
+import 'auth_service.dart';
+
 class PdfAgendaService {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
 
@@ -24,7 +27,10 @@ class PdfAgendaService {
     );
   }
 
-  Future<Uint8List> gerarPdfAgenda({DateTime? semana}) async {
+  Future<Uint8List> gerarPdfAgenda({
+    required UsuarioLogado usuario,
+    DateTime? semana,
+  }) async {
     final ref = semana ?? DateTime.now();
     final (inicio, fim) = semanaAtual(ref);
 
@@ -32,21 +38,39 @@ class PdfAgendaService {
     // Para OS: busca todas que começam ANTES do fim da semana
     // e depois filtra no cliente as que têm dataFim >= início.
     // Isso captura OS de múltiplos dias que começaram antes da semana.
-    final results = await Future.wait([
-      _db
-          .collection('ordens_servico')
-          .where('dataAgendamento',
-              isLessThanOrEqualTo: Timestamp.fromDate(fim))
-          .orderBy('dataAgendamento')
-          .get(),
-      _db
-          .collection('orcamentos')
-          .orderBy('dataAgendamento')
-          .get(),
-    ]);
+    //
+    // Técnico: consulta só pelo campo `participantes` (sem índice composto)
+    // e o filtro de data/ordenação é feito aqui.
+    final List<QueryDocumentSnapshot<Map<String, dynamic>>> osDocs;
+    final List<QueryDocumentSnapshot<Map<String, dynamic>>> orcDocs;
 
-    final osDocs  = results[0].docs;
-    final orcDocs = results[1].docs;
+    if (usuario.isGestor) {
+      final results = await Future.wait([
+        _db
+            .collection('ordens_servico')
+            .where('dataAgendamento',
+                isLessThanOrEqualTo: Timestamp.fromDate(fim))
+            .orderBy('dataAgendamento')
+            .get(),
+        _db
+            .collection('orcamentos')
+            .orderBy('dataAgendamento')
+            .get(),
+      ]);
+      osDocs  = results[0].docs;
+      orcDocs = results[1].docs;
+    } else {
+      final results = await Future.wait([
+        AcessoService.consulta('ordens_servico', usuario).get(),
+        AcessoService.consulta('orcamentos', usuario).get(),
+      ]);
+      final limite = Timestamp.fromDate(fim);
+      osDocs = AcessoService.ordenarPorData(results[0].docs, 'dataAgendamento')
+          .where((d) =>
+              (d.data()['dataAgendamento'] as Timestamp).compareTo(limite) <= 0)
+          .toList();
+      orcDocs = AcessoService.ordenarPorData(results[1].docs, 'dataAgendamento');
+    }
 
     // Agrupa por dia
     final Map<String, List<_ItemAgenda>> porDia = {};

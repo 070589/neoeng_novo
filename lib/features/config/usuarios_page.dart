@@ -215,8 +215,11 @@ class _DialogCadastroUsuarioState extends State<_DialogCadastroUsuario> {
   final _emailCtrl = TextEditingController();
   final _senhaCtrl = TextEditingController();
 
+  // Valor especial do campo "Técnico vinculado": cria o técnico junto
+  static const _novoTecnico = '__novo__';
+
   UserRole _role = UserRole.tecnico;
-  String? _tecnicoIdSelecionado;
+  String? _tecnicoIdSelecionado = _novoTecnico;
   bool _salvando = false;
   bool _senhaVisivel = false;
 
@@ -246,8 +249,12 @@ class _DialogCadastroUsuarioState extends State<_DialogCadastroUsuario> {
         senha: _senhaCtrl.text,
         nome: _nomeCtrl.text,
         role: _role,
-        tecnicoId:
-            _role == UserRole.tecnico ? _tecnicoIdSelecionado : null,
+        tecnicoId: _role == UserRole.tecnico &&
+                _tecnicoIdSelecionado != _novoTecnico
+            ? _tecnicoIdSelecionado
+            : null,
+        criarTecnico: _role == UserRole.tecnico &&
+            _tecnicoIdSelecionado == _novoTecnico,
       );
 
       if (!mounted) return;
@@ -351,7 +358,8 @@ class _DialogCadastroUsuarioState extends State<_DialogCadastroUsuario> {
                   ],
                   onChanged: (v) => setState(() {
                     _role = v!;
-                    _tecnicoIdSelecionado = null;
+                    _tecnicoIdSelecionado =
+                        _role == UserRole.tecnico ? _novoTecnico : null;
                   }),
                 ),
                 // Vinculação com técnico (só para role técnico)
@@ -362,15 +370,21 @@ class _DialogCadastroUsuarioState extends State<_DialogCadastroUsuario> {
                     decoration: const InputDecoration(
                       labelText: 'Técnico vinculado',
                       border: OutlineInputBorder(),
-                      helperText: 'Selecione o técnico correspondente',
+                      helperText: 'Novo técnico usa o nome digitado acima',
                     ),
-                    items: widget.tecnicos.map((doc) {
-                      final nome = (doc.data()['nome'] ?? '').toString();
-                      return DropdownMenuItem(
-                        value: doc.id,
-                        child: Text(nome),
-                      );
-                    }).toList(),
+                    items: [
+                      const DropdownMenuItem(
+                        value: _novoTecnico,
+                        child: Text('Cadastrar como novo técnico'),
+                      ),
+                      ...widget.tecnicos.map((doc) {
+                        final nome = (doc.data()['nome'] ?? '').toString();
+                        return DropdownMenuItem(
+                          value: doc.id,
+                          child: Text(nome),
+                        );
+                      }),
+                    ],
                     onChanged: (v) =>
                         setState(() => _tecnicoIdSelecionado = v),
                   ),

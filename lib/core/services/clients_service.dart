@@ -21,7 +21,7 @@ class ClientsService {
     String? telefone,
     String? endereco,
   }) async {
-    final uid = _authService.user.uid;
+    final uid = _authService.currentUser?.uid ?? '';
 
     await _col.add({
       'nome': nome.trim(),

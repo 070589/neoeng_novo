@@ -5,6 +5,8 @@ import 'orcamento_agendamento_page.dart';
 import 'orcamento_form_page.dart';
 import 'orcamento_pdf_page.dart';
 import 'orcamento_midias_page.dart';
+import '../../core/services/acesso_service.dart';
+import '../../core/services/auth_provider.dart';
 import '../../shared/neoeng_theme.dart';
 
 class OrcamentoPage extends StatefulWidget {
@@ -203,7 +205,8 @@ class _OrcamentoPageState extends State<OrcamentoPage> {
                     builder: (_) => OrcamentoPdfPage(orcamentoId: id)));
               },
             ),
-            ListTile(
+            // Só o gestor exclui orçamento
+            if (NeoengAuthProvider.of(context).isGestor) ListTile(
               leading: const Icon(Icons.delete, color: Colors.red),
               title: const Text('Excluir', style: TextStyle(color: Colors.red)),
               onTap: () { Navigator.pop(sheetCtx); _excluirOrcamento(id); },
@@ -218,6 +221,7 @@ class _OrcamentoPageState extends State<OrcamentoPage> {
 
   @override
   Widget build(BuildContext context) {
+    final usuario = NeoengAuthProvider.of(context).usuario;
     return Scaffold(
       backgroundColor: NeoengTheme.neoLight,
       appBar: AppBar(
@@ -283,15 +287,22 @@ class _OrcamentoPageState extends State<OrcamentoPage> {
         ),
       ),
       body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-        stream: _db
-            .collection('orcamentos')
-            .orderBy('criadoEm', descending: true)
-            .snapshots(),
+        // Gestor vê todos; técnico só os que criou ou foram atribuídos a ele
+        stream: usuario.isGestor
+            ? _db
+                .collection('orcamentos')
+                .orderBy('criadoEm', descending: true)
+                .snapshots()
+            : AcessoService.consulta('orcamentos', usuario).snapshots(),
         builder: (context, snap) {
           if (snap.hasError) return Center(child: Text('Erro: ${snap.error}'));
           if (!snap.hasData) return const Center(child: CircularProgressIndicator());
 
-          final docs = snap.data!.docs.where((doc) {
+          final todos = usuario.isGestor
+              ? snap.data!.docs
+              : AcessoService.ordenarPorData(snap.data!.docs, 'criadoEm',
+                  descending: true);
+          final docs = todos.where((doc) {
             final s = (doc.data()['status'] ?? 'agendado').toString();
             return s == _statusAtivo;
           }).toList();

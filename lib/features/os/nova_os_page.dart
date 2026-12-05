@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/services/acesso_service.dart';
+import '../../core/services/auth_provider.dart';
 import '../../shared/neoeng_theme.dart';
 import '../../shared/cliente_picker.dart';
 
@@ -698,6 +700,7 @@ class _NovaOSPageState extends State<NovaOSPage> {
 
   // ─── Salvar ───────────────────────────────────────────────────────────────
   Future<void> _salvarOS() async {
+    final usuario     = NeoengAuthProvider.of(context).usuario;
     final clienteNome = _clienteController.text.trim();
     final local       = _localController.text.trim();
     final descricao   = _descricaoController.text.trim();
@@ -731,7 +734,10 @@ class _NovaOSPageState extends State<NovaOSPage> {
         final numeroOS = await _gerarNumeroOS(
             now.year, now.month.toString().padLeft(2, '0'));
 
+        final controle = await AcessoService.camposCriacao(usuario);
+
         await _db.collection('ordens_servico').add({
+          ...controle,
           'numeroOS':         numeroOS,
           'clienteNome':      clienteNome,
           'clienteId':        _clienteId ?? '',
