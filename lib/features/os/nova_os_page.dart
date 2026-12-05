@@ -5,6 +5,7 @@ import '../../core/services/acesso_service.dart';
 import '../../core/services/auth_provider.dart';
 import '../../shared/neoeng_theme.dart';
 import '../../shared/cliente_picker.dart';
+import '../../shared/tecnico_picker.dart';
 
 // Tipo de agendamento
 enum TipoAgendamento { unico, continuo, avulso }
@@ -34,6 +35,12 @@ class _NovaOSPageState extends State<NovaOSPage> {
   bool _salvando = false;
   String _empresaLayout = 'neoeng';
 
+  // Técnico responsável: gestor escolhe; técnico já sai atribuído a si
+  String _tecnicoId       = '';
+  String _tecnicoNome     = '';
+  String _criadoPorUid    = '';
+  bool   _tecnicoAlterado = false;
+
   // ─── Agendamento ──────────────────────────────────────────────────────────
   TipoAgendamento _tipoAgendamento = TipoAgendamento.unico;
   DateTime? _dataInicio;   // único e contínuo
@@ -52,6 +59,9 @@ class _NovaOSPageState extends State<NovaOSPage> {
           ? null
           : d['clienteId'].toString();
       _empresaLayout = (d['empresaLayout'] ?? 'neoeng').toString();
+      _tecnicoId     = (d['tecnicoId'] ?? '').toString();
+      _tecnicoNome   = (d['tecnicoResponsavel'] ?? '').toString();
+      _criadoPorUid  = (d['criadoPorUid'] ?? '').toString();
 
       // Carrega tipo de agendamento salvo
       final tipo = (d['tipoAgendamento'] ?? 'unico').toString();
@@ -712,6 +722,13 @@ class _NovaOSPageState extends State<NovaOSPage> {
       return;
     }
 
+    if (usuario.isGestor && widget.osId.isEmpty && _tecnicoId.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Escolha o técnico responsável.')),
+      );
+      return;
+    }
+
     final erroAgend = _validarAgendamento();
     if (erroAgend != null) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(erroAgend)));
@@ -734,7 +751,15 @@ class _NovaOSPageState extends State<NovaOSPage> {
         final numeroOS = await _gerarNumeroOS(
             now.year, now.month.toString().padLeft(2, '0'));
 
+        // Técnico: já sai atribuída a ele. Gestor: atribui ao escolhido.
         final controle = await AcessoService.camposCriacao(usuario);
+        if (usuario.isGestor) {
+          controle.addAll(await AcessoService.camposAtribuicao(
+            criadoPorUid: usuario.uid,
+            tecnicoId: _tecnicoId,
+            tecnicoNome: _tecnicoNome,
+          ));
+        }
 
         await _db.collection('ordens_servico').add({
           ...controle,
@@ -763,6 +788,12 @@ class _NovaOSPageState extends State<NovaOSPage> {
           'empresaLayout':    _empresaLayout,
           'atualizadoEm':     FieldValue.serverTimestamp(),
           ...dadosAgend,
+          if (usuario.isGestor && _tecnicoAlterado)
+            ...await AcessoService.camposAtribuicao(
+              criadoPorUid: _criadoPorUid,
+              tecnicoId: _tecnicoId,
+              tecnicoNome: _tecnicoNome,
+            ),
         });
 
         if (!mounted) return;
@@ -816,6 +847,7 @@ class _NovaOSPageState extends State<NovaOSPage> {
   @override
   Widget build(BuildContext context) {
     final editando = widget.osId.isNotEmpty;
+    final usuario  = NeoengAuthProvider.of(context).usuario;
 
     return Scaffold(
       backgroundColor: NeoengTheme.neoLight,
@@ -908,6 +940,22 @@ class _NovaOSPageState extends State<NovaOSPage> {
                 prefixIcon: Icon(Icons.description_outlined),
                 alignLabelWithHint: true,
               ),
+            ),
+
+            const SizedBox(height: 16),
+
+            // ─── Técnico responsável ───────────────────────────────────
+            TecnicoPicker(
+              tecnicoId: _tecnicoId,
+              tecnicoNome: widget.osId.isEmpty && !usuario.isGestor
+                  ? usuario.nome
+                  : _tecnicoNome,
+              podeAlterar: usuario.isGestor,
+              onChanged: (t) => setState(() {
+                _tecnicoAlterado = true;
+                _tecnicoId       = t?.id ?? '';
+                _tecnicoNome     = t?.nome ?? '';
+              }),
             ),
 
             const SizedBox(height: 20),
