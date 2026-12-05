@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -100,7 +98,7 @@ class _PreventivaFotosPageState extends State<PreventivaFotosPage> {
 
       await _service.uploadFoto(
         preventivaId: widget.preventivaId,
-        arquivo: File(picked.path),
+        arquivo: picked,
         legenda: legendaCtrl.text,
       );
 

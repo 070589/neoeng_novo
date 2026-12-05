@@ -34,6 +34,7 @@ class _OrcamentoAgendamentoPageState extends State<OrcamentoAgendamentoPage> {
 
   String? _clienteId;
   bool _salvando = false;
+  String _empresaLayout = 'neoeng';
 
   // ─── Agendamento ──────────────────────────────────────────────────────────
   TipoAgendamento _tipoAgendamento = TipoAgendamento.unico;
@@ -52,6 +53,7 @@ class _OrcamentoAgendamentoPageState extends State<OrcamentoAgendamentoPage> {
     _clienteId = (d['clienteId'] ?? '').toString().isEmpty
         ? null
         : d['clienteId'].toString();
+    _empresaLayout = (d['empresaLayout'] ?? 'neoeng').toString();
 
     final tipo = (d['tipoAgendamento'] ?? 'unico').toString();
     _tipoAgendamento = tipo == 'continuo'
@@ -92,10 +94,12 @@ class _OrcamentoAgendamentoPageState extends State<OrcamentoAgendamentoPage> {
     setState(() {
       _clienteId = cliente.id;
       _empresaController.text = cliente.nome;
-      if (_telefoneController.text.trim().isEmpty && cliente.telefone.isNotEmpty)
+      if (_telefoneController.text.trim().isEmpty && cliente.telefone.isNotEmpty) {
         _telefoneController.text = cliente.telefone;
-      if (_localController.text.trim().isEmpty && cliente.endereco.isNotEmpty)
+      }
+      if (_localController.text.trim().isEmpty && cliente.endereco.isNotEmpty) {
         _localController.text = cliente.endereco;
+      }
     });
   }
 
@@ -605,6 +609,7 @@ class _OrcamentoAgendamentoPageState extends State<OrcamentoAgendamentoPage> {
       'telefone':       telefone,
       'localOrcamento': _localController.text.trim(),
       'clienteId':      _clienteId ?? '',
+      'empresaLayout':  _empresaLayout,
       'status':         'agendado',
       'atualizadoEm':   FieldValue.serverTimestamp(),
       ...dadosAgend,
@@ -723,6 +728,25 @@ class _OrcamentoAgendamentoPageState extends State<OrcamentoAgendamentoPage> {
 
           // ── Dados do cliente ─────────────────────────────────────────────
           _secaoTitulo('DADOS DO CLIENTE', Icons.business),
+          const SizedBox(height: 10),
+
+          DropdownButtonFormField<String>(
+            initialValue: _empresaLayout,
+            decoration: const InputDecoration(
+              labelText: 'Empresa / Layout do PDF',
+              filled: true,
+              fillColor: Colors.white,
+              border: OutlineInputBorder(),
+              prefixIcon: Icon(Icons.business_outlined),
+            ),
+            items: const [
+              DropdownMenuItem(value: 'neoeng',      child: Text('Neoeng')),
+              DropdownMenuItem(value: 'eletroengel', child: Text('Eletroengel')),
+            ],
+            onChanged: (v) {
+              if (v != null) setState(() => _empresaLayout = v);
+            },
+          ),
           const SizedBox(height: 10),
 
           Row(

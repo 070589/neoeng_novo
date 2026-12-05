@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
@@ -65,7 +63,7 @@ class _OSMidiasPageState extends State<OSMidiasPage> {
 
       setState(() => _estaSubindo = true);
 
-      await _uploadArquivo(File(pickedFile.path));
+      await _uploadArquivo(pickedFile);
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -89,7 +87,7 @@ class _OSMidiasPageState extends State<OSMidiasPage> {
       setState(() => _estaSubindo = true);
 
       for (final arquivo in arquivos) {
-        await _uploadArquivo(File(arquivo.path));
+        await _uploadArquivo(arquivo);
       }
 
       if (!mounted) return;
@@ -110,7 +108,7 @@ class _OSMidiasPageState extends State<OSMidiasPage> {
     }
   }
 
-  Future<void> _uploadArquivo(File file) async {
+  Future<void> _uploadArquivo(XFile file) async {
     final nomeArquivo = 'foto_${DateTime.now().millisecondsSinceEpoch}.jpg';
 
     final storagePath =
@@ -118,7 +116,8 @@ class _OSMidiasPageState extends State<OSMidiasPage> {
 
     final ref = _storage.ref().child(storagePath);
 
-    await ref.putFile(file);
+    final bytes = await file.readAsBytes();
+    await ref.putData(bytes, SettableMetadata(contentType: 'image/jpeg'));
 
     final photoUrl = await ref.getDownloadURL();
 
@@ -338,7 +337,7 @@ class _OSMidiasPageState extends State<OSMidiasPage> {
                       Image.network(
                         url,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(
+                        errorBuilder: (_, _, _) => Container(
                           color: Colors.grey.shade200,
                           alignment: Alignment.center,
                           child: const Icon(Icons.broken_image),

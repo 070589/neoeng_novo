@@ -124,7 +124,7 @@ class _LoginPageState extends State<LoginPage> {
                         'assets/logo_neoeng.png',
                         height: 80,
                         fit: BoxFit.contain,
-                        errorBuilder: (_, __, ___) => const Icon(
+                        errorBuilder: (_, _, _) => const Icon(
                           Icons.business,
                           size: 80,
                           color: NeoengTheme.neoBlue,

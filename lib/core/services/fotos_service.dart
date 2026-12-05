@@ -1,5 +1,4 @@
 import 'dart:typed_data';
-import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
@@ -19,7 +18,7 @@ class FotosService {
     return _midiasCol(preventivaId).orderBy('criadoEm', descending: true).snapshots();
   }
 
-  Future<Uint8List> _comprimirImagem(File arquivo) async {
+  Future<Uint8List> _comprimirImagem(XFile arquivo) async {
     final originalBytes = await arquivo.readAsBytes();
     final comprimido = await FlutterImageCompress.compressWithList(
       originalBytes,
@@ -33,7 +32,7 @@ class FotosService {
 
   Future<void> uploadFoto({
     required String preventivaId,
-    required File arquivo,
+    required XFile arquivo,
     String? legenda,
   }) async {
     final fileName = '${DateTime.now().millisecondsSinceEpoch}.jpg';

@@ -334,7 +334,7 @@ class _DialogCadastroUsuarioState extends State<_DialogCadastroUsuario> {
                 const SizedBox(height: 16),
                 // Seleção de papel
                 DropdownButtonFormField<UserRole>(
-                  value: _role,
+                  initialValue: _role,
                   decoration: const InputDecoration(
                     labelText: 'Perfil',
                     border: OutlineInputBorder(),
@@ -358,7 +358,7 @@ class _DialogCadastroUsuarioState extends State<_DialogCadastroUsuario> {
                 if (_role == UserRole.tecnico) ...[
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
-                    value: _tecnicoIdSelecionado,
+                    initialValue: _tecnicoIdSelecionado,
                     decoration: const InputDecoration(
                       labelText: 'Técnico vinculado',
                       border: OutlineInputBorder(),

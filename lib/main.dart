@@ -8,10 +8,13 @@ import 'core/services/auth_provider.dart';
 import 'features/auth/login_page.dart';
 import 'features/menu/menu_page.dart';
 import 'shared/neoeng_theme.dart';
+import 'firebase_options.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp();
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
   runApp(const MyApp());
 }
 

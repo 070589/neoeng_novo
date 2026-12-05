@@ -823,7 +823,7 @@ class _NovaOSPageState extends State<NovaOSPage> {
           children: [
             // Layout PDF
             DropdownButtonFormField<String>(
-              value: _empresaLayout,
+              initialValue: _empresaLayout,
               decoration: const InputDecoration(
                 labelText: 'Empresa / Layout do PDF',
                 prefixIcon: Icon(Icons.business_outlined),

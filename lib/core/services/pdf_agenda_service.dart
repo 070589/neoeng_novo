@@ -66,6 +66,18 @@ class PdfAgendaService {
         // Dias avulsos: cada data da lista individualmente
         final rawAvulsas = data['datasAvulsas'];
         if (rawAvulsas is! List || rawAvulsas.isEmpty) continue;
+
+        // Data limite para cálculo de "atrasada" = última data avulsa
+        // (mesma regra usada em os_page.dart, para não divergir do status
+        // exibido na lista/detalhe da OS)
+        final datasOrdenadas = rawAvulsas
+            .whereType<Timestamp>()
+            .map((t) => t.toDate())
+            .toList()
+          ..sort();
+        final dataLimiteAvulso =
+            datasOrdenadas.isNotEmpty ? datasOrdenadas.last : null;
+
         for (final raw in rawAvulsas) {
           if (raw is! Timestamp) continue;
           final dt   = raw.toDate();
@@ -85,8 +97,10 @@ class PdfAgendaService {
                 ? 'Dia todo'
                 : '${dt.hour.toString().padLeft(2, "0")}:${dt.minute.toString().padLeft(2, "0")}',
             dataFim: '',
-            status: _labelStatus((data['status'] ?? '').toString(), dt),
-            corStatus: _corStatus((data['status'] ?? '').toString(), dt),
+            status: _labelStatus(
+                (data['status'] ?? '').toString(), dataLimiteAvulso ?? dt),
+            corStatus: _corStatus(
+                (data['status'] ?? '').toString(), dataLimiteAvulso ?? dt),
           ));
         }
       } else {
@@ -122,8 +136,12 @@ class PdfAgendaService {
                 ? 'Dia todo'
                 : '${diaInicio.hour.toString().padLeft(2, "0")}:${diaInicio.minute.toString().padLeft(2, "0")}',
             dataFim: tsFim != null ? _fmtDataFim(tsFim) : '',
-            status: _labelStatus((data['status'] ?? '').toString(), diaInicio),
-            corStatus: _corStatus((data['status'] ?? '').toString(), diaInicio),
+            // Usa diaFim (fim do agendamento) para calcular "atrasada",
+            // igual a os_page.dart — antes usava diaInicio, o que fazia o
+            // PDF marcar como atrasada uma OS contínua que ainda não tinha
+            // terminado.
+            status: _labelStatus((data['status'] ?? '').toString(), diaFim),
+            corStatus: _corStatus((data['status'] ?? '').toString(), diaFim),
           ));
         }
       }
@@ -137,7 +155,7 @@ class PdfAgendaService {
       final empresa = (data['empresa'] ?? 'Sem empresa').toString();
       final titulo  = seq.isNotEmpty ? 'Orç. $seq – $empresa' : empresa;
 
-      String _fmtHora(DateTime dt) => (dt.hour == 0 && dt.minute == 0)
+      String fmtHora(DateTime dt) => (dt.hour == 0 && dt.minute == 0)
           ? 'Dia todo'
           : '${dt.hour.toString().padLeft(2, "0")}:${dt.minute.toString().padLeft(2, "0")}';
 
@@ -151,7 +169,7 @@ class PdfAgendaService {
           detalhe: (data['localOrcamento'] ?? '').toString(),
           tecnico: (data['responsavel'] ?? '').toString(),
           empresaLayout: '',
-          horario: _fmtHora(dt),
+          horario: fmtHora(dt),
           dataFim: '',
           status: 'Orçamento',
           corStatus: _laranja,
@@ -562,10 +580,10 @@ class PdfAgendaService {
   String _capitalize(String s) =>
       s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 
-  String _labelStatus(String status, DateTime dataAgendamento) {
+  String _labelStatus(String status, DateTime dataLimite) {
     final atrasada = status != 'fechada' &&
         status != 'cancelada' &&
-        dataAgendamento.isBefore(DateTime(
+        dataLimite.isBefore(DateTime(
           DateTime.now().year,
           DateTime.now().month,
           DateTime.now().day,
@@ -581,10 +599,10 @@ class PdfAgendaService {
     }
   }
 
-  PdfColor _corStatus(String status, DateTime dataAgendamento) {
+  PdfColor _corStatus(String status, DateTime dataLimite) {
     final atrasada = status != 'fechada' &&
         status != 'cancelada' &&
-        dataAgendamento.isBefore(DateTime(
+        dataLimite.isBefore(DateTime(
           DateTime.now().year,
           DateTime.now().month,
           DateTime.now().day,

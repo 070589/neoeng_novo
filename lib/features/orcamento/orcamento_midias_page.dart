@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
@@ -71,7 +69,7 @@ class _OrcamentoMidiasPageState extends State<OrcamentoMidiasPage> {
     setState(() => _estaSubindo = true);
 
     try {
-      await _uploadArquivo(File(arquivo.path), 0);
+      await _uploadArquivo(arquivo, 0);
 
       if (!mounted) return;
 
@@ -104,7 +102,7 @@ class _OrcamentoMidiasPageState extends State<OrcamentoMidiasPage> {
 
     for (int i = 0; i < arquivos.length; i++) {
       try {
-        await _uploadArquivo(File(arquivos[i].path), i);
+        await _uploadArquivo(arquivos[i], i);
         enviadas++;
       } catch (e) {
         falhas++;
@@ -129,7 +127,7 @@ class _OrcamentoMidiasPageState extends State<OrcamentoMidiasPage> {
     if (mounted) setState(() => _estaSubindo = false);
   }
 
-  Future<void> _uploadArquivo(File file, int index) async {
+  Future<void> _uploadArquivo(XFile file, int index) async {
     final agora = DateTime.now().microsecondsSinceEpoch;
 
     final nomeArquivo = 'foto_${agora}_$index.jpg';
@@ -143,7 +141,8 @@ class _OrcamentoMidiasPageState extends State<OrcamentoMidiasPage> {
       contentType: 'image/jpeg',
     );
 
-    final task = await ref.putFile(file, metadata);
+    final bytes = await file.readAsBytes();
+    final task = await ref.putData(bytes, metadata);
     final url = await task.ref.getDownloadURL();
 
     await _db

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tz;
 
@@ -8,6 +9,9 @@ class OSNotificationService {
   static bool _inicializado = false;
 
   static Future<void> init() async {
+    // Notificações locais nativas não são suportadas no Web.
+    if (kIsWeb) return;
+
     if (_inicializado) return;
 
     tz.initializeTimeZones();
@@ -29,6 +33,7 @@ class OSNotificationService {
   static Future<void> mostrarNotificacaoAtraso({
     required int quantidade,
   }) async {
+    if (kIsWeb) return;
     if (quantidade <= 0) return;
 
     const androidDetails = AndroidNotificationDetails(

@@ -48,6 +48,12 @@ class _OrcamentoFormPageState extends State<OrcamentoFormPage> {
   bool _necessitaMunck      = false;
   bool _restricaoHorario    = false;
 
+  final _estimativaDiasController  = TextEditingController();
+  final _estimativaHorasController = TextEditingController();
+  int  _qtdTecnicos    = 1;
+  bool _precisaAjudante = false;
+  int  _qtdAjudantes   = 1;
+
   bool _salvando = false;
   String? _clienteId;
 
@@ -116,6 +122,14 @@ class _OrcamentoFormPageState extends State<OrcamentoFormPage> {
     _necessitaAndaime    = d['necessitaAndaime']    == true;
     _necessitaMunck      = d['necessitaMunck']      == true;
     _restricaoHorario    = d['restricaoHorario']    == true;
+
+    _estimativaDiasController.text  = (d['estimativaDias']  ?? '').toString();
+    _estimativaHorasController.text = (d['estimativaHoras'] ?? '').toString();
+    final qtdTec = d['qtdTecnicos'];
+    _qtdTecnicos = (qtdTec is int && qtdTec > 0) ? qtdTec : 1;
+    _precisaAjudante = d['precisaAjudante'] == true;
+    final qtdAj = d['qtdAjudantes'];
+    _qtdAjudantes = (qtdAj is int && qtdAj > 0) ? qtdAj : 1;
   }
 
   @override
@@ -131,6 +145,8 @@ class _OrcamentoFormPageState extends State<OrcamentoFormPage> {
     _observacoesController.dispose();
     _alturaEscadaController.dispose();
     _alturaPlataformaController.dispose();
+    _estimativaDiasController.dispose();
+    _estimativaHorasController.dispose();
     for (final m in _materiais) {
       m['descricao']!.dispose();
       m['qtd']!.dispose();
@@ -151,10 +167,12 @@ class _OrcamentoFormPageState extends State<OrcamentoFormPage> {
       _clienteId = cliente.id;
       _empresaController.text = cliente.nome;
       if (cliente.cnpj.isNotEmpty) _cnpjController.text = cliente.cnpj;
-      if (_telefoneController.text.trim().isEmpty && cliente.telefone.isNotEmpty)
+      if (_telefoneController.text.trim().isEmpty && cliente.telefone.isNotEmpty) {
         _telefoneController.text = cliente.telefone;
-      if (_localOrcamentoController.text.trim().isEmpty && cliente.endereco.isNotEmpty)
+      }
+      if (_localOrcamentoController.text.trim().isEmpty && cliente.endereco.isNotEmpty) {
         _localOrcamentoController.text = cliente.endereco;
+      }
     });
   }
 
@@ -312,6 +330,11 @@ class _OrcamentoFormPageState extends State<OrcamentoFormPage> {
                 'descricao':  it['descricao']!.text.trim(),
               })
           .toList(),
+      'estimativaDias':  _estimativaDiasController.text.trim(),
+      'estimativaHoras': _estimativaHorasController.text.trim(),
+      'qtdTecnicos':     _qtdTecnicos,
+      'precisaAjudante': _precisaAjudante,
+      'qtdAjudantes':    _precisaAjudante ? _qtdAjudantes : 0,
       // Mantém status atual (não regride para agendado)
       'status':       'visita_realizada',
       'atualizadoEm': FieldValue.serverTimestamp(),
@@ -360,6 +383,58 @@ class _OrcamentoFormPageState extends State<OrcamentoFormPage> {
     return CheckboxListTile(
       value: valor, onChanged: onChanged, title: Text(titulo),
       dense: true, controlAffinity: ListTileControlAffinity.leading,
+    );
+  }
+
+  Widget _stepperQtd(String label, int valor, ValueChanged<int> onChanged) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: const TextStyle(fontSize: 14))),
+          IconButton(
+            icon: const Icon(Icons.remove_circle_outline, color: _neoBlue),
+            onPressed: valor > 1 ? () => onChanged(valor - 1) : null,
+          ),
+          SizedBox(
+            width: 32,
+            child: Text('$valor',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          ),
+          IconButton(
+            icon: const Icon(Icons.add_circle_outline, color: _neoBlue),
+            onPressed: () => onChanged(valor + 1),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _blocoEquipeTempo() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(children: [
+          Expanded(
+            child: _campo('Dias estimados', _estimativaDiasController,
+                keyboardType: TextInputType.number),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: _campo('Horas estimadas', _estimativaHorasController,
+                keyboardType: TextInputType.number),
+          ),
+        ]),
+        const SizedBox(height: 4),
+        _stepperQtd('Quantidade de técnicos', _qtdTecnicos,
+            (v) => setState(() => _qtdTecnicos = v)),
+        _checkbox('Precisa de ajudante', _precisaAjudante,
+            (v) => setState(() => _precisaAjudante = v ?? false)),
+        if (_precisaAjudante)
+          _stepperQtd('Quantidade de ajudantes', _qtdAjudantes,
+              (v) => setState(() => _qtdAjudantes = v)),
+      ],
     );
   }
 
@@ -591,7 +666,7 @@ class _OrcamentoFormPageState extends State<OrcamentoFormPage> {
 
           _secao('2. LEVANTAMENTO ELÉTRICO'),
           DropdownButtonFormField<String>(
-            value: _tipoAlimentacao,
+            initialValue: _tipoAlimentacao,
             decoration: const InputDecoration(labelText: 'Tipo de alimentação',
                 filled: true, fillColor: Colors.white, border: OutlineInputBorder()),
             items: const [
@@ -603,7 +678,7 @@ class _OrcamentoFormPageState extends State<OrcamentoFormPage> {
           ),
           const SizedBox(height: 10),
           DropdownButtonFormField<String>(
-            value: _tensaoRede,
+            initialValue: _tensaoRede,
             decoration: const InputDecoration(labelText: 'Tensão da rede',
                 filled: true, fillColor: Colors.white, border: OutlineInputBorder()),
             items: const [
@@ -618,7 +693,7 @@ class _OrcamentoFormPageState extends State<OrcamentoFormPage> {
 
           _secao('3. INFRAESTRUTURA'),
           DropdownButtonFormField<String>(
-            value: _tipoInfraestrutura,
+            initialValue: _tipoInfraestrutura,
             decoration: const InputDecoration(labelText: 'Tipo',
                 filled: true, fillColor: Colors.white, border: OutlineInputBorder()),
             items: const [
@@ -640,7 +715,7 @@ class _OrcamentoFormPageState extends State<OrcamentoFormPage> {
               (v) => setState(() => _necessitaPlataforma = v ?? false)),
           if (_necessitaPlataforma) ...[
             DropdownButtonFormField<String>(
-              value: _tipoPlataforma,
+              initialValue: _tipoPlataforma,
               decoration: const InputDecoration(labelText: 'Tipo da plataforma',
                   filled: true, fillColor: Colors.white, border: OutlineInputBorder()),
               items: const [
@@ -668,7 +743,10 @@ class _OrcamentoFormPageState extends State<OrcamentoFormPage> {
           _secao('6. LISTA DE MATERIAIS'),
           _blocoMateriais(),
 
-          _secao('7. OBSERVAÇÕES TÉCNICAS'),
+          _secao('7. EQUIPE E TEMPO DE SERVIÇO'),
+          _blocoEquipeTempo(),
+
+          _secao('8. OBSERVAÇÕES TÉCNICAS'),
           _campo('Observações Técnicas', _observacoesController, maxLines: 5),
 
           const SizedBox(height: 20),

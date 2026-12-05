@@ -17,7 +17,9 @@ class PdfOrcamentoService {
       throw Exception('Orçamento não encontrado.');
     }
 
-    final tema = await _carregarTema();
+    final empresaLayout = (data['empresaLayout'] ?? 'neoeng').toString();
+
+    final tema = await _carregarTema(empresaLayout);
     final fotos = await _carregarFotos(orcamentoId, tema);
 
     final pdf = pw.Document();
@@ -213,28 +215,38 @@ class PdfOrcamentoService {
     return fotosWidgets;
   }
 
-  Future<_TemaPdfOrcamento> _carregarTema() async {
-    pw.MemoryImage? logo;
-
-    try {
-      final logoBytes = await rootBundle.load('assets/logo_eletroengel.png');
-      logo = pw.MemoryImage(logoBytes.buffer.asUint8List());
-    } catch (_) {
+  Future<_TemaPdfOrcamento> _carregarTema(String empresaLayout) async {
+    if (empresaLayout == 'eletroengel') {
+      pw.MemoryImage? logo;
       try {
-        final logoBytes = await rootBundle.load('assets/logo_neoeng.png');
+        final logoBytes = await rootBundle.load('assets/logo_eletroengel.png');
         logo = pw.MemoryImage(logoBytes.buffer.asUint8List());
-      } catch (_) {
-        logo = null;
-      }
+      } catch (_) {}
+
+      return _TemaPdfOrcamento(
+        nomeEmpresa: 'Eletroengel Engenharia',
+        logo: logo,
+        primary: PdfColor.fromInt(0xFF202A78),
+        accent: PdfColor.fromInt(0xFFC62828),
+        light: PdfColor.fromInt(0xFFF8F9FC),
+        border: PdfColor.fromInt(0xFFD9DDE7),
+        text: PdfColor.fromInt(0xFF1E2A39),
+      );
     }
 
+    pw.MemoryImage? logo;
+    try {
+      final logoBytes = await rootBundle.load('assets/logo_neoeng.png');
+      logo = pw.MemoryImage(logoBytes.buffer.asUint8List());
+    } catch (_) {}
+
     return _TemaPdfOrcamento(
-      nomeEmpresa: 'Eletroengel Engenharia',
+      nomeEmpresa: 'Neoeng Painéis Elétricos',
       logo: logo,
-      primary: PdfColor.fromInt(0xFF202A78),
-      accent: PdfColor.fromInt(0xFFC62828),
-      light: PdfColor.fromInt(0xFFF8F9FC),
-      border: PdfColor.fromInt(0xFFD9DDE7),
+      primary: PdfColor.fromInt(0xFF1F4E9D),
+      accent: PdfColor.fromInt(0xFFF28C28),
+      light: PdfColor.fromInt(0xFFF7F9FC),
+      border: PdfColor.fromInt(0xFFD7DFEA),
       text: PdfColor.fromInt(0xFF1E2A39),
     );
   }
