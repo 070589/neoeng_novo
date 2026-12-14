@@ -25,24 +25,24 @@ class _PreventivaFotosPageState extends State<PreventivaFotosPage> {
   Future<ImageSource?> _escolherOrigemFoto() async {
     return showModalBottomSheet<ImageSource>(
       context: context,
-      builder: (_) {
+      builder: (ctx) {
         return SafeArea(
           child: Wrap(
             children: [
               ListTile(
                 leading: const Icon(Icons.camera_alt),
                 title: const Text('Tirar foto'),
-                onTap: () => Navigator.pop(context, ImageSource.camera),
+                onTap: () => Navigator.pop(ctx, ImageSource.camera),
               ),
               ListTile(
                 leading: const Icon(Icons.photo_library),
                 title: const Text('Escolher da galeria'),
-                onTap: () => Navigator.pop(context, ImageSource.gallery),
+                onTap: () => Navigator.pop(ctx, ImageSource.gallery),
               ),
               ListTile(
                 leading: const Icon(Icons.close),
                 title: const Text('Cancelar'),
-                onTap: () => Navigator.pop(context),
+                onTap: () => Navigator.pop(ctx),
               ),
             ],
           ),
@@ -68,7 +68,7 @@ class _PreventivaFotosPageState extends State<PreventivaFotosPage> {
 
       final ok = await showDialog<bool>(
         context: context,
-        builder: (_) {
+        builder: (ctx) {
           return AlertDialog(
             title: const Text('Legenda da foto'),
             content: TextField(
@@ -79,11 +79,11 @@ class _PreventivaFotosPageState extends State<PreventivaFotosPage> {
             ),
             actions: [
               TextButton(
-                onPressed: () => Navigator.pop(context, false),
+                onPressed: () => Navigator.pop(ctx, false),
                 child: const Text('Cancelar'),
               ),
               FilledButton(
-                onPressed: () => Navigator.pop(context, true),
+                onPressed: () => Navigator.pop(ctx, true),
                 child: const Text('Enviar'),
               ),
             ],
@@ -126,17 +126,17 @@ class _PreventivaFotosPageState extends State<PreventivaFotosPage> {
   }) async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (_) {
+      builder: (ctx) {
         return AlertDialog(
           title: const Text('Excluir foto'),
           content: const Text('Deseja realmente excluir esta foto?'),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(context, false),
+              onPressed: () => Navigator.pop(ctx, false),
               child: const Text('Cancelar'),
             ),
             FilledButton(
-              onPressed: () => Navigator.pop(context, true),
+              onPressed: () => Navigator.pop(ctx, true),
               child: const Text('Excluir'),
             ),
           ],
