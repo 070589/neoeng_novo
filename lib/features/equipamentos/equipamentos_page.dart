@@ -176,7 +176,7 @@ class _EquipamentosPageState extends State<EquipamentosPage> {
   }) async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (_) {
+      builder: (ctx) {
         return AlertDialog(
           title: const Text('Excluir equipamento'),
           content: Text(
@@ -185,11 +185,11 @@ class _EquipamentosPageState extends State<EquipamentosPage> {
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(context, false),
+              onPressed: () => Navigator.pop(ctx, false),
               child: const Text('Cancelar'),
             ),
             FilledButton(
-              onPressed: () => Navigator.pop(context, true),
+              onPressed: () => Navigator.pop(ctx, true),
               child: const Text('Excluir'),
             ),
           ],
@@ -218,19 +218,19 @@ class _EquipamentosPageState extends State<EquipamentosPage> {
   }) async {
     final action = await showModalBottomSheet<String>(
       context: context,
-      builder: (_) {
+      builder: (ctx) {
         return SafeArea(
           child: Wrap(
             children: [
               ListTile(
                 leading: const Icon(Icons.edit),
                 title: const Text('Editar'),
-                onTap: () => Navigator.pop(context, 'editar'),
+                onTap: () => Navigator.pop(ctx, 'editar'),
               ),
               ListTile(
                 leading: const Icon(Icons.delete),
                 title: const Text('Excluir'),
-                onTap: () => Navigator.pop(context, 'excluir'),
+                onTap: () => Navigator.pop(ctx, 'excluir'),
               ),
             ],
           ),

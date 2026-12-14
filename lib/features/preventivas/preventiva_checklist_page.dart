@@ -23,7 +23,7 @@ class PreventivaChecklistPage extends StatelessWidget {
 
     final ok = await showDialog<bool>(
       context: context,
-      builder: (_) {
+      builder: (ctx) {
         return AlertDialog(
           title: const Text('Finalizar preventiva'),
           content: SingleChildScrollView(
@@ -49,13 +49,13 @@ class PreventivaChecklistPage extends StatelessWidget {
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(context, false),
+              onPressed: () => Navigator.pop(ctx, false),
               child: const Text('Cancelar'),
             ),
             FilledButton(
               onPressed: () {
                 if (tecnicoCtrl.text.trim().isEmpty) return;
-                Navigator.pop(context, true);
+                Navigator.pop(ctx, true);
               },
               child: const Text('Finalizar'),
             ),

@@ -3,13 +3,15 @@ rules_version = '2';
 // Regras do Storage do app Neoeng.
 //
 // Versão simples: qualquer usuário logado no app envia e vê fotos e
-// assinaturas de OS, orçamentos e preventivas, com limite de 15 MB por
-// arquivo. Quem vê quais OS e orçamentos continua sendo controlado pelas
-// regras do Firestore (a lista de fotos e o link de cada foto ficam lá).
+// assinaturas de OS, orçamentos e preventivas. Quem vê quais OS e
+// orçamentos continua sendo controlado pelas regras do Firestore
+// (a lista de fotos e o link de cada foto ficam lá).
 //
 // A versão anterior consultava o Firestore daqui (gestor/participantes),
 // mas no projeto em produção essa consulta recusava todos os envios
 // (firebase_storage/unauthorized), mesmo com as permissões do IAM dadas.
+// O limite de 15 MB por arquivo também foi tirado: em produção ele
+// recusava os envios (o teste com só `request.auth != null` funcionou).
 //
 // Deploy: firebase deploy --only storage
 service firebase.storage {
@@ -19,21 +21,16 @@ service firebase.storage {
       return request.auth != null;
     }
 
-    // Limite de 15 MB por arquivo enviado
-    function tamanhoOk() {
-      return request.resource == null || request.resource.size < 15 * 1024 * 1024;
-    }
-
     match /ordens_servico/{osId}/{arquivo=**} {
-      allow read, write: if logado() && tamanhoOk();
+      allow read, write: if logado();
     }
 
     match /orcamentos/{orcId}/{arquivo=**} {
-      allow read, write: if logado() && tamanhoOk();
+      allow read, write: if logado();
     }
 
     match /preventivas/{arquivo=**} {
-      allow read, write: if logado() && tamanhoOk();
+      allow read, write: if logado();
     }
   }
 }

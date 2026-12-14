@@ -136,7 +136,7 @@ class _OSMidiasPageState extends State<OSMidiasPage> {
   void _verFoto(String url) {
     showDialog(
       context: context,
-      builder: (_) => Dialog(
+      builder: (ctx) => Dialog(
         backgroundColor: Colors.black,
         insetPadding: EdgeInsets.zero,
         child: Stack(
@@ -157,7 +157,7 @@ class _OSMidiasPageState extends State<OSMidiasPage> {
                 backgroundColor: Colors.black54,
                 child: IconButton(
                   icon: const Icon(Icons.close, color: Colors.white),
-                  onPressed: () => Navigator.pop(context),
+                  onPressed: () => Navigator.pop(ctx),
                 ),
               ),
             ),
@@ -173,16 +173,16 @@ class _OSMidiasPageState extends State<OSMidiasPage> {
   }) async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (_) => AlertDialog(
+      builder: (ctx) => AlertDialog(
         title: const Text('Excluir foto'),
         content: const Text('Deseja excluir esta foto da OS?'),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context, false),
+            onPressed: () => Navigator.pop(ctx, false),
             child: const Text('Cancelar'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(context, true),
+            onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Excluir'),
           ),
         ],
@@ -226,14 +226,14 @@ class _OSMidiasPageState extends State<OSMidiasPage> {
   }) {
     showModalBottomSheet(
       context: context,
-      builder: (_) => SafeArea(
+      builder: (ctx) => SafeArea(
         child: Wrap(
           children: [
             ListTile(
               leading: const Icon(Icons.visibility),
               title: const Text('Visualizar'),
               onTap: () {
-                Navigator.pop(context);
+                Navigator.pop(ctx);
                 _verFoto(url);
               },
             ),
@@ -244,7 +244,7 @@ class _OSMidiasPageState extends State<OSMidiasPage> {
                 style: TextStyle(color: Colors.red),
               ),
               onTap: () {
-                Navigator.pop(context);
+                Navigator.pop(ctx);
                 _confirmarExclusaoMidia(
                   docId: docId,
                   storagePath: storagePath,
@@ -344,18 +344,29 @@ class _OSMidiasPageState extends State<OSMidiasPage> {
                         ),
                       ),
                       Positioned(
-                        right: 4,
-                        top: 4,
-                        child: Container(
-                          padding: const EdgeInsets.all(3),
-                          decoration: BoxDecoration(
-                            color: Colors.black54,
-                            borderRadius: BorderRadius.circular(6),
+                        top: 0,
+                        right: 0,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => _abrirMenuFoto(
+                            docId: docId,
+                            url: url,
+                            storagePath: storagePath,
                           ),
-                          child: const Icon(
-                            Icons.more_vert,
-                            size: 16,
-                            color: Colors.white,
+                          child: Padding(
+                            padding: const EdgeInsets.all(4),
+                            child: Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                color: Colors.black54,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: const Icon(
+                                Icons.more_vert,
+                                size: 20,
+                                color: Colors.white,
+                              ),
+                            ),
                           ),
                         ),
                       ),
