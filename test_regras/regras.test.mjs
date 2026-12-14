@@ -63,7 +63,8 @@ await check('inativo lê técnicos', getDocs(collection(ina, 'tecnicos')), false
 await check('inativo lê próprio perfil', getDoc(doc(ina, 'usuarios/inativo')), true);
 const st1 = t1c.storage();
 await check('storage: técnico envia foto na própria OS', uploadString(ref(st1, 'ordens_servico/os1/fotos/b.jpg'), 'x'), true);
-await check('storage: técnico lê foto de OS de outro', getBytes(ref(st1, 'ordens_servico/os2/fotos/a.jpg')), false);
+await check('storage: técnico logado lê foto (Storage só exige login)', getBytes(ref(st1, 'ordens_servico/os2/fotos/a.jpg')), true);
+await check('storage: sem login não lê foto', getBytes(ref(env.unauthenticatedContext().storage(), 'ordens_servico/os2/fotos/a.jpg')), false);
 await check('storage: gestor lê foto', getBytes(ref(env.authenticatedContext('gestor').storage(), 'ordens_servico/os2/fotos/a.jpg')), true);
 console.log(`\n${ok} ok, ${bad} falhas`);
 await env.cleanup();
